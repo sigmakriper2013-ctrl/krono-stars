@@ -85,12 +85,33 @@ async function apiRequest(path, options = {}) {
   return data;
 }
 
+function openTelegramTarget(username, fallbackUrl) {
+  const clean = String(username || '').replace(/^@/, '');
+  const tgScheme = `tg://resolve?domain=${encodeURIComponent(clean)}`;
+
+  if (tg && typeof tg.openTelegramLink === 'function' && fallbackUrl) {
+    try {
+      tg.openTelegramLink(fallbackUrl);
+      return;
+    } catch (_) {}
+  }
+  try {
+    window.location.href = tgScheme;
+    return;
+  } catch (_) {}
+  if (fallbackUrl) {
+    window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
+  }
+}
+
 function openTaskUrl(url) {
   if (!url) return;
-  const isTg = /^https?:\/\/(t\.me|telegram\.me|telegram\.dog)\//i.test(url);
-  if (tg && isTg && typeof tg.openTelegramLink === 'function') {
-    tg.openTelegramLink(url);
-  } else if (tg && typeof tg.openLink === 'function') {
+  const match = url.match(/^https?:\/\/(?:t\.me|telegram\.me|telegram\.dog)\/([A-Za-z0-9_]+)/i);
+  if (match) {
+    openTelegramTarget(match[1], url);
+    return;
+  }
+  if (tg && typeof tg.openLink === 'function') {
     tg.openLink(url);
   } else {
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -116,15 +137,15 @@ function dismissChannelBanner() {
 }
 
 function openChannel() {
-  openTaskUrl(CHANNEL_URL);
   try {
     localStorage.setItem(CHANNEL_DISMISSED_KEY, '1');
   } catch (_) {}
   syncChannelBanner();
+  openTelegramTarget('krono_stars_channel', CHANNEL_URL);
 }
 
 function openSupport() {
-  openTaskUrl(SUPPORT_URL);
+  openTelegramTarget('Krono_Stars_support', SUPPORT_URL);
 }
 
 function getLevelByBalance(balance) {
@@ -401,14 +422,13 @@ function shareReferralLink() {
   const input = document.getElementById('ref-link');
   const rawUrl = (input && input.value ? input.value : 'https://t.me/krono_stars_bot').trim();
   const text = [
-    '🎁 Бесплатные звёзды и задания в Krono Stars!',
-    '⭐ Зарабатывай ★ за простые активности и приглашения.',
-    '',
-    '📢 Канал: @krono_stars_channel',
-    '💬 Поддержка: @Krono_Stars_support'
+    'Зарабатывай звёзды, выполняя задания в Krono Stars:',
+    rawUrl,
+    'Канал: @krono_stars_channel',
+    'Поддержка: @Krono_Stars_support'
   ].join('\n');
 
-  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(rawUrl)}&text=${encodeURIComponent(text)}`;
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent('')}&text=${encodeURIComponent(text)}`;
 
   if (tg && typeof tg.openTelegramLink === 'function') {
     tg.openTelegramLink(shareUrl);
