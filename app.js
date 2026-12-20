@@ -24,6 +24,7 @@ if (tg) {
 const state = {
   balance: 0,
   hold: 0,
+  strikes: 0,
   goal: 3000,
   level: 'Новичок',
   filter: 'all',
@@ -96,6 +97,9 @@ function syncBalances() {
   const balanceEl = document.getElementById('balance-val');
   const holdEl = document.getElementById('hold-val');
   const profileHoldEl = document.getElementById('profile-hold');
+  const profileTotalEl = document.getElementById('profile-total');
+  const profileDoneEl = document.getElementById('profile-done');
+  const profileStrikesEl = document.getElementById('profile-strikes');
   const sheetBalanceEl = document.getElementById('sheet-balance');
   const progressTextEl = document.getElementById('level-progress-text');
   const progressBarEl = document.getElementById('level-progress-bar');
@@ -103,6 +107,9 @@ function syncBalances() {
   if (balanceEl) balanceEl.textContent = fmt(state.balance);
   if (holdEl) holdEl.textContent = fmt(state.hold);
   if (profileHoldEl) profileHoldEl.textContent = `${fmt(state.hold)} ★`;
+  if (profileTotalEl) profileTotalEl.textContent = `${fmt(state.balance + state.hold)} ★`;
+  if (profileDoneEl) profileDoneEl.textContent = `${state.tasks.filter((t) => t.status === 'done').length} заданий`;
+  if (profileStrikesEl) profileStrikesEl.textContent = `${state.strikes || 0} / 3`;
   if (sheetBalanceEl) sheetBalanceEl.textContent = `${fmt(state.balance)} ★`;
 
   const goal = state.goal || 3000;
@@ -113,10 +120,17 @@ function syncBalances() {
 
 function renderReferrals(referrals = [], count = null) {
   const countEl = document.getElementById('ref-count');
+  const countLabelEl = document.getElementById('ref-count-label');
+  const earnedEl = document.getElementById('ref-earned');
   const listEl = document.getElementById('ref-list');
   const total = typeof count === 'number' ? count : referrals.length;
 
   if (countEl) countEl.textContent = String(total);
+  if (countLabelEl) countLabelEl.textContent = `${total} друзей`;
+  if (earnedEl) {
+    const sum = referrals.reduce((acc, r) => acc + Number(r.bonus || r.reward || 0), 0);
+    earnedEl.textContent = `+${fmt(sum)} ★`;
+  }
   if (!listEl) return;
 
   if (!referrals.length) {
@@ -143,7 +157,7 @@ function syncLevelAndReferrals(data = {}) {
   state.level = levelText;
 
   const levelEl = document.getElementById('level-name') || document.getElementById('profile-level');
-  if (levelEl) levelEl.textContent = levelText;
+  if (levelEl) levelEl.textContent = `★ ${levelText}`;
 
   const refs = Array.isArray(data.referrals) ? data.referrals : state.referrals;
   const refCount = typeof data.referrals_count === 'number'
@@ -365,6 +379,7 @@ async function loadBootstrap() {
     const data = await apiRequest('/bootstrap');
     if (typeof data?.balance === 'number') state.balance = data.balance;
     if (typeof data?.hold === 'number') state.hold = data.hold;
+    if (typeof data?.user?.strikes === 'number') state.strikes = data.user.strikes;
     if (typeof data?.goal === 'number' && data.goal > 0) state.goal = data.goal;
     if (Array.isArray(data?.tasks)) state.tasks = data.tasks;
     if (data?.leaders) {
