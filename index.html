@@ -19,14 +19,14 @@
 
     <section id="tab-tasks" class="screen active">
       <div class="card balance-card">
-        <div class="balance-amount"><span class="star">★</span><span id="balance-val">2,450</span></div>
+        <div class="balance-amount"><span class="star">★</span><span id="balance-val">0</span></div>
         <div class="pills-row">
           <div class="pill">Доступно к выводу</div>
-          <div class="pill hold">⏳ <span id="hold-val">820</span> в холде (48ч)</div>
+          <div class="pill hold">⏳ <span id="hold-val">0</span> в холде (48ч)</div>
         </div>
         <button class="btn btn-gold btn-full" onclick="openWithdrawSheet()">Вывести звёзды</button>
       </div>
-      <div class="section-head"><h2>Активные задания</h2><span id="tasks-counter">3 доступно</span></div>
+      <div class="section-head"><h2>Активные задания</h2><span id="tasks-counter">0 доступно</span></div>
       <div class="filter-row" id="task-filters">
         <button class="filter-pill active" data-filter="all" onclick="setTaskFilter('all', this)">Все</button>
         <button class="filter-pill" data-filter="check" onclick="setTaskFilter('check', this)">Готовы</button>
@@ -42,19 +42,17 @@
       <div class="card">
         <div style="text-align:center;font-size:15px;font-weight:700;color:var(--gold);">★ +15% от подтверждённых наград друзей</div>
         <div class="stats-grid">
-          <div class="stat-box"><div class="stat-label">Всего друзей</div><div class="stat-val">18</div></div>
-          <div class="stat-box"><div class="stat-label">Заработано</div><div class="stat-val" style="color:var(--gold);">+1,240 ★</div></div>
+          <div class="stat-box"><div class="stat-label">Всего друзей</div><div class="stat-val" id="ref-count">0</div></div>
+          <div class="stat-box"><div class="stat-label">Заработано</div><div class="stat-val" style="color:var(--gold);" id="ref-earned">+0 ★</div></div>
         </div>
         <button class="btn btn-gold btn-full" onclick="copyReferralLink()">Пригласить друга</button>
         <div class="ref-row">
-          <input id="ref-link" class="ref-input" type="text" value="https://t.me/krono_stars_bot?start=ref_38910" readonly />
+          <input id="ref-link" class="ref-input" type="text" value="https://t.me/krono_stars_bot" readonly />
           <button class="btn btn-outline" onclick="copyReferralLink()">Копия</button>
         </div>
       </div>
-      <div class="section-head"><h2>Ваша команда</h2><span>18 друзей</span></div>
-      <div class="card-subtle row-item"><div class="row-left"><div class="avatar">A</div><div><div class="row-name">@alex_krypt</div><div class="row-sub">Активен • 3 задания</div></div></div><div class="row-stars">+540 ★</div></div>
-      <div class="card-subtle row-item"><div class="row-left"><div class="avatar">M</div><div><div class="row-name">@masha_tg</div><div class="row-sub">Активна • Уровень 1</div></div></div><div class="row-stars">+310 ★</div></div>
-      <div class="card-subtle row-item"><div class="row-left"><div class="avatar">D</div><div><div class="row-name">@dmitry_dev</div><div class="row-sub">В холде: 1 задание</div></div></div><div class="row-stars">+180 ★</div></div>
+      <div class="section-head"><h2>Ваша команда</h2><span id="ref-count-label">0 друзей</span></div>
+      <div id="ref-list"></div>
     </section>
 
     <section id="tab-leaders" class="screen">
@@ -66,7 +64,7 @@
       </div>
       <div class="card">
         <div class="podium" id="podium-box"></div>
-        <div class="pill" style="text-align:center;width:100%;" id="user-rank-pill">Ваша позиция: <b>#142</b> • 2,450 ★ • До топ-100: +450 ★</div>
+        <div class="pill" style="text-align:center;width:100%;" id="user-rank-pill">Загрузка позиции...</div>
       </div>
       <div id="leaders-list"></div>
     </section>
@@ -76,24 +74,24 @@
       <p class="page-sub">Репутация, статус холда и настройки аккаунта</p>
       <div class="card">
         <div class="profile-head">
-          <div class="profile-avatar" id="profile-initial">K</div>
+          <div class="profile-avatar" id="profile-initial">?</div>
           <div>
-            <div style="font-size:17px;font-weight:700;" id="profile-name">Kirill • @k_stars</div>
-            <div style="font-size:12px;color:var(--gold);margin-top:3px;">★ Ветеран • Уровень 5</div>
+            <div style="font-size:17px;font-weight:700;" id="profile-name">Загрузка...</div>
+            <div style="font-size:12px;color:var(--gold);margin-top:3px;" id="profile-level">★ Новичок</div>
           </div>
         </div>
-        <div class="progress-meta"><span>До уровня 6</span><span id="level-progress-text">2,450 / 3,000 ★</span></div>
-        <div class="progress-track" style="margin-bottom:14px;"><div class="progress-fill" id="level-progress-bar" style="width:82%;"></div></div>
+        <div class="progress-meta"><span>До следующего уровня</span><span id="level-progress-text">0 / 3,000 ★</span></div>
+        <div class="progress-track" style="margin-bottom:14px;"><div class="progress-fill" id="level-progress-bar" style="width:0%;"></div></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <button class="btn btn-gold" onclick="openWithdrawSheet()">Вывести ★</button>
           <button class="btn btn-outline" onclick="notify('История транзакций появится после подключения API')">История</button>
         </div>
       </div>
       <div class="stats-grid">
-        <div class="stat-box"><div class="stat-label">Всего заработано</div><div class="stat-val" style="color:var(--gold);">3,270 ★</div></div>
-        <div class="stat-box"><div class="stat-label">Выполнено</div><div class="stat-val">34 задания</div></div>
-        <div class="stat-box"><div class="stat-label">В холде (48ч)</div><div class="stat-val" style="color:var(--steel);" id="profile-hold">820 ★</div></div>
-        <div class="stat-box"><div class="stat-label">Страйки отписок</div><div class="stat-val strike-ok">0 / 3</div></div>
+        <div class="stat-box"><div class="stat-label">Всего заработано</div><div class="stat-val" style="color:var(--gold);" id="profile-total">0 ★</div></div>
+        <div class="stat-box"><div class="stat-label">Выполнено</div><div class="stat-val" id="profile-done">0 заданий</div></div>
+        <div class="stat-box"><div class="stat-label">В холде (48ч)</div><div class="stat-val" style="color:var(--steel);" id="profile-hold">0 ★</div></div>
+        <div class="stat-box"><div class="stat-label">Страйки отписок</div><div class="stat-val strike-ok" id="profile-strikes">0 / 3</div></div>
       </div>
       <div class="card menu-list" style="padding:6px 16px;">
         <div class="menu-item" onclick="notify('Отписка до конца холда отменяет награду и добавляет страйк')"><span>📋 Правила платформы</span><span style="color:var(--text-muted);">›</span></div>
@@ -114,7 +112,7 @@
     <div class="sheet" onclick="event.stopPropagation()">
       <div class="sheet-handle"></div>
       <div class="sheet-title">Вывод звёзд</div>
-      <div class="sheet-desc">Доступно сейчас: <b id="sheet-balance">2,450 ★</b>. Средства в холде (48ч/7д) к выводу не участвуют.</div>
+      <div class="sheet-desc">Доступно сейчас: <b id="sheet-balance">0 ★</b>. Средства в холде (48ч/7д) к выводу не участвуют.</div>
       <input id="withdraw-amount" class="amount-input" type="number" min="100" step="50" value="500" />
       <button class="btn btn-gold btn-full" onclick="submitWithdraw()">Подтвердить заявку</button>
     </div>
