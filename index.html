@@ -130,7 +130,13 @@
     <div class="sheet" onclick="event.stopPropagation()">
       <div class="section-title">Вывод звёзд</div>
       <div class="section-meta" style="margin-top:4px;">Доступно: <span id="sheet-balance">0 ★</span></div>
-      <input id="withdraw-amount" class="ref-input" type="number" min="100" step="50" placeholder="Сумма от 100 ★" style="margin-top:12px;" />
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px;">
+  <button type="button" onclick="selectWithdrawTier(15)">15 ★</button>
+  <button type="button" onclick="selectWithdrawTier(25)">25 ★</button>
+  <button type="button" onclick="selectWithdrawTier(50)">50 ★</button>
+  <button type="button" onclick="selectWithdrawTier(100)">100 ★</button>
+      </div>
+      
       <div class="actions-row" style="margin-top:12px;">
         <button class="btn btn-gold" type="button" onclick="submitWithdraw()">Подтвердить</button>
         <button class="btn btn-outline" type="button" onclick="closeWithdrawSheet()">Отмена</button>
