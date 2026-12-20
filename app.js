@@ -4,6 +4,7 @@ const SUPPORT_USERNAME = 'Krono_Stars_support';
 const CHANNEL_URL = `https://t.me/${CHANNEL_USERNAME}`;
 const SUPPORT_URL = `https://t.me/${SUPPORT_USERNAME}`;
 const CHANNEL_DISMISSED_KEY = 'krono_channel_dismissed_v1';
+const ALLOWED_TIERS = [15, 25, 50, 100];
 
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 if (tg) {
@@ -28,6 +29,8 @@ const state = {
   hold: 0,
   goal: 3000,
   strikes: 0,
+  selectedTier: null,
+  giftTiers: ALLOWED_TIERS,
   refLink: defaultRefLink,
   tasks: [],
   referrals: [],
@@ -300,7 +303,30 @@ async function checkTask(taskId) {
   }
 }
 
+function selectWithdrawTier(tier) {
+  const value = Number(tier);
+  if (!state.giftTiers.includes(value)) return;
+  state.selectedTier = value;
+
+  // Подсвечиваем выбранную кнопку в окне вывода
+  const buttons = document.querySelectorAll('#withdraw-backdrop button[onclick^="selectWithdrawTier"]');
+  buttons.forEach((btn) => {
+    const match = btn.getAttribute('onclick')?.match(/selectWithdrawTier\((\d+)\)/);
+    const isSelected = match && Number(match[1]) === value;
+    btn.style.background = isSelected ? '#F5C451' : '';
+    btn.style.color = isSelected ? '#0B0F17' : '';
+    btn.style.fontWeight = isSelected ? '700' : '';
+  });
+}
+
 function openWithdrawSheet() {
+  state.selectedTier = null;
+  const buttons = document.querySelectorAll('#withdraw-backdrop button[onclick^="selectWithdrawTier"]');
+  buttons.forEach((btn) => {
+    btn.style.background = '';
+    btn.style.color = '';
+    btn.style.fontWeight = '';
+  });
   document.getElementById('sheet-balance').textContent = `${state.balance} ★`;
   document.getElementById('withdraw-backdrop')?.classList.add('open');
 }
@@ -311,10 +337,13 @@ function closeWithdrawSheet(event) {
 }
 
 async function submitWithdraw() {
-  const input = document.getElementById('withdraw-amount');
-  const amount = Number(input?.value || 0);
-  if (amount < 100) {
-    showToast('Минимальная сумма вывода — 100 ★');
+  const amount = Number(state.selectedTier || 0);
+  if (!state.giftTiers.includes(amount)) {
+    showToast('Выбери пакет: 15, 25, 50 или 100 ★');
+    return;
+  }
+  if (Number(state.balance || 0) < amount) {
+    showToast(`Недостаточно звёзд для вывода ${amount} ★`);
     return;
   }
   try {
@@ -410,6 +439,9 @@ async function bootstrapApp() {
     state.hold = Number(data.hold || 0);
     state.goal = Number(data.goal || 3000);
     state.strikes = Number(data.user?.strikes || 0);
+    if (Array.isArray(data.gift_tiers) && data.gift_tiers.length) {
+      state.giftTiers = data.gift_tiers.map(Number).filter((n) => n > 0);
+    }
     state.refLink = data.user?.ref_link || state.refLink;
     state.tasks = Array.isArray(data.tasks) ? data.tasks : [];
     state.referrals = Array.isArray(data.referrals) ? data.referrals : [];
