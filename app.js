@@ -1,6 +1,8 @@
 const API_BASE = 'https://krono-stars-api.onrender.com';
-const CHANNEL_URL = 'https://t.me/krono_stars_channel';
-const SUPPORT_URL = 'https://t.me/Krono_Stars_support';
+const CHANNEL_USERNAME = 'krono_stars_channel';
+const SUPPORT_USERNAME = 'Krono_Stars_support';
+const CHANNEL_URL = `https://t.me/${CHANNEL_USERNAME}`;
+const SUPPORT_URL = `https://t.me/${SUPPORT_USERNAME}`;
 const CHANNEL_DISMISSED_KEY = 'krono_channel_dismissed_v1';
 
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
@@ -10,38 +12,28 @@ if (tg) {
     tg.expand();
     tg.setHeaderColor?.('#0B0F17');
     tg.setBackgroundColor?.('#0B0F17');
-    const user = tg.initDataUnsafe?.user;
-    if (user) {
-      const name = user.first_name || 'User';
-      const handle = user.username ? `@${user.username}` : `id:${user.id}`;
-      const nameEl = document.getElementById('profile-name');
-      const initialEl = document.getElementById('profile-initial');
-      const refLinkEl = document.getElementById('ref-link');
-      if (nameEl) nameEl.textContent = `${name} • ${handle}`;
-      if (initialEl) initialEl.textContent = name.charAt(0).toUpperCase();
-      if (refLinkEl) refLinkEl.value = `https://t.me/krono_stars_bot?start=ref_${user.id}`;
-    }
   } catch (_) {}
 }
 
+const tgUserId = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : '';
+const defaultRefLink = tgUserId
+  ? `https://t.me/krono_stars_bot?start=ref_${encodeURIComponent(tgUserId)}`
+  : 'https://t.me/krono_stars_bot';
+
 const state = {
+  tab: 'tasks',
+  taskFilter: 'all',
+  leaderPeriod: 'all',
   balance: 0,
   hold: 0,
-  strikes: 0,
   goal: 3000,
-  level: 'Новичок',
-  filter: 'all',
-  leaderPeriod: 'all',
+  strikes: 0,
+  refLink: defaultRefLink,
   tasks: [],
   referrals: [],
   referralsCount: 0,
-  leaders: {
-    all: [],
-    week: []
-  }
+  leaders: { all: [], week: [] },
 };
-
-const fmt = (n) => Number(n || 0).toLocaleString('ru-RU').replace(/\u00A0/g, ',');
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -52,44 +44,18 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-function getInitData() {
-  return tg && typeof tg.initData === 'string' ? tg.initData : '';
-}
-
-async function apiRequest(path, options = {}) {
-  const initData = getInitData();
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(options.headers || {})
-  };
-  if (initData) {
-    headers['X-Telegram-Init-Data'] = initData;
-  }
-
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers
-  });
-
-  let data = null;
-  try {
-    data = await response.json();
-  } catch (_) {
-    data = null;
-  }
-
-  if (!response.ok) {
-    const detail = data && (data.detail || data.message || data.error);
-    throw new Error(detail || `HTTP ${response.status}`);
-  }
-  return data;
+function showToast(message) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => el.classList.remove('show'), 2400);
 }
 
 function openTelegramTarget(username, fallbackUrl) {
-  const clean = String(username || '').replace(/^@/, '');
-  const tgScheme = `tg://resolve?domain=${encodeURIComponent(clean)}`;
-
-  if (tg && typeof tg.openTelegramLink === 'function' && fallbackUrl) {
+  const tgScheme = `tg://resolve?domain=${encodeURIComponent(username)}`;
+  if (tg && typeof tg.openTelegramLink === 'function') {
     try {
       tg.openTelegramLink(fallbackUrl);
       return;
@@ -97,403 +63,368 @@ function openTelegramTarget(username, fallbackUrl) {
   }
   try {
     window.location.href = tgScheme;
-    return;
-  } catch (_) {}
-  if (fallbackUrl) {
+    setTimeout(() => {
+      window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
+    }, 350);
+  } catch (_) {
     window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
   }
 }
 
-function openTaskUrl(url) {
-  if (!url) return;
-  const match = url.match(/^https?:\/\/(?:t\.me|telegram\.me|telegram\.dog)\/([A-Za-z0-9_]+)/i);
-  if (match) {
-    openTelegramTarget(match[1], url);
-    return;
-  }
-  if (tg && typeof tg.openLink === 'function') {
-    tg.openLink(url);
-  } else {
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
-}
-
-function syncChannelBanner() {
-  const card = document.getElementById('channel-promo-card');
-  if (!card) return;
-  let hidden = false;
-  try {
-    hidden = localStorage.getItem(CHANNEL_DISMISSED_KEY) === '1';
-  } catch (_) {}
-  card.style.display = hidden ? 'none' : 'flex';
-}
-
-function dismissChannelBanner() {
-  try {
-    localStorage.setItem(CHANNEL_DISMISSED_KEY, '1');
-  } catch (_) {}
-  syncChannelBanner();
-  notify('Карточка канала скрыта');
-}
-
 function openChannel() {
-  try {
-    localStorage.setItem(CHANNEL_DISMISSED_KEY, '1');
-  } catch (_) {}
-  syncChannelBanner();
-  openTelegramTarget('krono_stars_channel', CHANNEL_URL);
+  openTelegramTarget(CHANNEL_USERNAME, CHANNEL_URL);
 }
 
 function openSupport() {
-  openTelegramTarget('Krono_Stars_support', SUPPORT_URL);
+  openTelegramTarget(SUPPORT_USERNAME, SUPPORT_URL);
 }
 
-function getLevelByBalance(balance) {
-  const b = Number(balance || 0);
-  if (b >= 10000) return 'Легенда';
-  if (b >= 3000) return 'Ветеран';
-  if (b >= 1000) return 'Участник';
-  return 'Новичок';
+function dismissChannelBanner() {
+  const card = document.getElementById('channel-promo-card');
+  if (card) card.style.display = 'none';
+  try {
+    localStorage.setItem(CHANNEL_DISMISSED_KEY, '1');
+  } catch (_) {}
 }
 
-function syncBalances() {
-  const balanceEl = document.getElementById('balance-val');
-  const holdEl = document.getElementById('hold-val');
-  const profileHoldEl = document.getElementById('profile-hold');
-  const profileTotalEl = document.getElementById('profile-total');
-  const profileDoneEl = document.getElementById('profile-done');
-  const profileStrikesEl = document.getElementById('profile-strikes');
-  const sheetBalanceEl = document.getElementById('sheet-balance');
-  const progressTextEl = document.getElementById('level-progress-text');
-  const progressBarEl = document.getElementById('level-progress-bar');
-
-  if (balanceEl) balanceEl.textContent = fmt(state.balance);
-  if (holdEl) holdEl.textContent = fmt(state.hold);
-  if (profileHoldEl) profileHoldEl.textContent = `${fmt(state.hold)} ★`;
-  if (profileTotalEl) profileTotalEl.textContent = `${fmt(state.balance + state.hold)} ★`;
-  if (profileDoneEl) profileDoneEl.textContent = `${state.tasks.filter((t) => t.status === 'done').length} заданий`;
-  if (profileStrikesEl) profileStrikesEl.textContent = `${state.strikes || 0} / 3`;
-  if (sheetBalanceEl) sheetBalanceEl.textContent = `${fmt(state.balance)} ★`;
-
-  const goal = state.goal || 3000;
-  const pct = Math.min(100, Math.round((state.balance / goal) * 100));
-  if (progressTextEl) progressTextEl.textContent = `${fmt(state.balance)} / ${fmt(goal)} ★`;
-  if (progressBarEl) progressBarEl.style.width = `${pct}%`;
+function syncChannelBannerVisibility() {
+  const card = document.getElementById('channel-promo-card');
+  if (!card) return;
+  try {
+    if (localStorage.getItem(CHANNEL_DISMISSED_KEY) === '1') {
+      card.style.display = 'none';
+    }
+  } catch (_) {}
 }
 
-function renderReferrals(referrals = [], count = null) {
-  const countEl = document.getElementById('ref-count');
-  const countLabelEl = document.getElementById('ref-count-label');
-  const earnedEl = document.getElementById('ref-earned');
-  const listEl = document.getElementById('ref-list');
-  const total = typeof count === 'number' ? count : referrals.length;
-
-  if (countEl) countEl.textContent = String(total);
-  if (countLabelEl) countLabelEl.textContent = `${total} друзей`;
-  if (earnedEl) {
-    const sum = referrals.reduce((acc, r) => acc + Number(r.bonus || r.reward || 0), 0);
-    earnedEl.textContent = `+${fmt(sum)} ★`;
+async function apiRequest(path, options = {}) {
+  const url = `${API_BASE}${path}`;
+  const response = await fetch(url, {
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    ...options,
+  });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
   }
-  if (!listEl) return;
+  return response.json();
+}
 
-  if (!referrals.length) {
-    listEl.innerHTML = `<div class="card-subtle" style="text-align:center;color:var(--text-muted);">Пока нет приглашённых друзей</div>`;
-    return;
+function switchTab(tabName, btnEl) {
+  state.tab = tabName;
+  document.querySelectorAll('.screen').forEach((el) => el.classList.remove('active'));
+  const target = document.getElementById(`tab-${tabName}`);
+  if (target) target.classList.add('active');
+
+  document.querySelectorAll('.nav-btn').forEach((el) => el.classList.remove('active'));
+  if (btnEl) {
+    btnEl.classList.add('active');
+  } else {
+    const fallbackBtn = document.querySelector(`.nav-btn[onclick*="'${tabName}'"]`);
+    if (fallbackBtn) fallbackBtn.classList.add('active');
   }
 
-  listEl.innerHTML = referrals.map((r) => {
-    const name = r.username ? `@${r.username}` : (r.name || `id:${r.id}`);
-    const bonus = Number(r.bonus || r.reward || 0);
-    const initial = escapeHtml(String(name).replace('@', '').charAt(0).toUpperCase());
-    return `
-      <div class="card-subtle row-item">
-        <div class="row-left">
-          <div class="avatar">${initial}</div>
-          <div><div class="row-name">${escapeHtml(name)}</div><div class="row-sub">${escapeHtml(r.status || 'Активен')}</div></div>
-        </div>
-        <div class="row-stars">+${fmt(bonus)} ★</div>
-      </div>`;
-  }).join('');
+  if (tabName === 'leaders') {
+    loadLeaders(state.leaderPeriod);
+  }
 }
 
-function syncLevelAndReferrals(data = {}) {
-  const levelText = data.level || data.rank || getLevelByBalance(state.balance);
-  state.level = levelText;
+function setTaskFilter(filter, btnEl) {
+  state.taskFilter = filter;
+  document.querySelectorAll('#task-filters .filter-pill').forEach((el) => el.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  renderTasks();
+}
 
-  const levelEl = document.getElementById('level-name') || document.getElementById('profile-level');
-  if (levelEl) levelEl.textContent = `★ ${levelText}`;
+function setLeaderPeriod(period, btnEl) {
+  state.leaderPeriod = period;
+  const container = document.getElementById('tab-leaders');
+  container?.querySelectorAll('.filter-pill').forEach((el) => el.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  loadLeaders(period);
+}
 
-  const refs = Array.isArray(data.referrals) ? data.referrals : state.referrals;
-  const refCount = typeof data.referrals_count === 'number'
-    ? data.referrals_count
-    : (typeof data.ref_count === 'number' ? data.ref_count : refs.length);
+function renderBalanceAndProfile() {
+  const balance = Number(state.balance || 0);
+  const hold = Number(state.hold || 0);
+  const total = balance + hold;
+  const goal = Number(state.goal || 3000);
+  const doneCount = state.tasks.filter((t) => t.status === 'done').length;
 
-  state.referrals = refs;
-  state.referralsCount = refCount;
-  renderReferrals(refs, refCount);
+  document.getElementById('balance-val').textContent = String(balance);
+  document.getElementById('hold-val').textContent = String(hold);
+  document.getElementById('sheet-balance').textContent = `${balance} ★`;
+
+  const user = tg?.initDataUnsafe?.user;
+  const name = user?.first_name || user?.username || 'User';
+  document.getElementById('profile-name').textContent = name;
+  document.getElementById('profile-initial').textContent = name.slice(0, 1).toUpperCase() || 'U';
+
+  const pct = Math.min(100, Math.round((total / Math.max(1, goal)) * 100));
+  document.getElementById('level-progress-text').textContent = `${total.toLocaleString('ru-RU')} / ${goal.toLocaleString('ru-RU')} ★`;
+  document.getElementById('level-progress-bar').style.width = `${pct}%`;
+  document.getElementById('profile-hold').textContent = `${hold} ★`;
+  document.getElementById('profile-total').textContent = `${total} ★`;
+  document.getElementById('profile-done').textContent = `${doneCount} заданий`;
+  document.getElementById('profile-strikes').textContent = `${Number(state.strikes || 0)} / 3`;
+
+  const refInput = document.getElementById('ref-link');
+  if (refInput) refInput.value = state.refLink || defaultRefLink;
+  document.getElementById('ref-count').textContent = String(state.referralsCount || 0);
+  document.getElementById('ref-count-label').textContent = `${state.referralsCount || 0} друзей`;
 }
 
 function renderTasks() {
   const list = document.getElementById('tasks-list');
+  const counter = document.getElementById('tasks-counter');
   if (!list) return;
-  const items = state.filter === 'all' ? state.tasks : state.tasks.filter((t) => t.status === state.filter);
-  const activeCount = state.tasks.filter((t) => t.status !== 'done').length;
-  const counterEl = document.getElementById('tasks-counter');
-  if (counterEl) counterEl.textContent = `${activeCount} доступно`;
 
-  if (!items.length) {
-    list.innerHTML = `<div class="card-subtle" style="text-align:center;color:var(--text-muted);">В этом фильтре пока нет заданий</div>`;
+  const filtered = state.tasks.filter((t) => {
+    if (state.taskFilter === 'all') return true;
+    return t.status === state.taskFilter;
+  });
+
+  if (counter) counter.textContent = `${filtered.length} доступно`;
+
+  if (!filtered.length) {
+    list.innerHTML = '<div class="card-subtle" style="text-align:center;color:var(--text-muted);">В этом фильтре пока нет заданий</div>';
     return;
   }
 
-  list.innerHTML = items.map((t) => {
-    const id = Number(t.id);
-    const actionBtn =
-      t.status === 'check' ? `<button class="btn btn-green" onclick="onTaskAction(${id})">Проверить</button>` :
-      t.status === 'todo' ? `<button class="btn btn-outline" onclick="onTaskAction(${id})">Выполнить</button>` :
-      t.status === 'hold' ? `<button class="btn btn-outline" disabled>В холде</button>` :
-      `<button class="btn btn-outline" disabled>Готово</button>`;
+  list.innerHTML = filtered
+    .map((t) => {
+      const rewardValue = Number(t.reward || 0);
+      const rewardBadge =
+        rewardValue > 0
+          ? `<div class="reward-badge">+${escapeHtml(rewardValue)} ★</div>`
+          : `<div class="reward-badge">Без награды</div>`;
+      const actionLabel =
+        t.status === 'done'
+          ? 'Открыто'
+          : rewardValue > 0
+            ? 'Проверить'
+            : 'Открыть канал';
 
-    return `
-      <div class="card-subtle">
-        <div class="task-top">
-          <div class="task-left">
+      return `
+        <div class="card task-card">
+          <div class="task-top">
             <div class="task-icon">${escapeHtml(t.icon || '★')}</div>
-            <div style="min-width:0;">
+            <div style="flex:1;min-width:0;">
               <div class="task-title">${escapeHtml(t.title)}</div>
-              <div class="task-meta">${escapeHtml(t.meta || '')}</div>
+              <div class="task-meta">${escapeHtml(t.meta || '')} • ${escapeHtml(t.time || '')}</div>
             </div>
+            ${rewardBadge}
           </div>
-          <div class="reward-badge">+${Number(t.reward || 0)} ★</div>
-        </div>
-        <div class="task-bottom">
-          <div class="progress-wrap">
-            <div class="progress-meta"><span>${escapeHtml(t.time || '')}</span><span>${Number(t.progress || 0)}%</span></div>
-            <div class="progress-track"><div class="progress-fill ${t.status === 'done' ? 'done' : ''}" style="width:${Number(t.progress || 0)}%;"></div></div>
+          <div class="actions-row" style="margin-top:10px;">
+            <button class="btn btn-outline" type="button" onclick="openChannel()">Канал</button>
+            <button class="btn btn-gold" type="button" onclick="checkTask(${Number(t.id)})">${actionLabel}</button>
           </div>
-          ${actionBtn}
         </div>
-      </div>`;
-  }).join('');
-}
-
-async function onTaskAction(id) {
-  const t = state.tasks.find((x) => x.id === id);
-  if (!t) return;
-
-  if (t.status === 'todo') {
-    openTaskUrl(t.url);
-    t.status = 'check';
-    t.progress = 100;
-    t.time = 'Готово к проверке';
-    notify(`Открыто «${t.title}»`);
-    tg?.HapticFeedback?.impactOccurred?.('light');
-    renderTasks();
-    return;
-  }
-
-  if (t.status === 'check') {
-    try {
-      const res = await apiRequest('/tasks/check', {
-        method: 'POST',
-        body: JSON.stringify({ task_id: id, init_data: getInitData() })
-      });
-      if (typeof res?.balance === 'number') state.balance = res.balance;
-      if (typeof res?.hold === 'number') state.hold = res.hold;
-      if (Array.isArray(res?.tasks)) state.tasks = res.tasks;
-      else {
-        t.status = res?.status || 'hold';
-        t.progress = res?.progress ?? 50;
-        t.time = res?.time || 'Холд 48ч • Антифрод';
-      }
-      notify(res?.message || `+${t.reward} ★ отправлено в холд`);
-      tg?.HapticFeedback?.impactOccurred?.('light');
-      syncBalances();
-      syncLevelAndReferrals(res || {});
-      renderTasks();
-    } catch (err) {
-      notify(`Ошибка проверки: ${err.message}`);
-    }
-  }
-}
-
-function setTaskFilter(filter, btn) {
-  state.filter = filter;
-  document.querySelectorAll('#task-filters .filter-pill').forEach((p) => p.classList.remove('active'));
-  btn.classList.add('active');
-  renderTasks();
+      `;
+    })
+    .join('');
 }
 
 function renderLeaders() {
-  const rows = state.leaders[state.leaderPeriod] || [];
   const podium = document.getElementById('podium-box');
   const list = document.getElementById('leaders-list');
-  if (!podium || !list) return;
+  if (!list) return;
+
+  const rows = Array.isArray(state.leaders[state.leaderPeriod]) ? state.leaders[state.leaderPeriod] : [];
+
+  if (podium) {
+    if (rows.length >= 3) {
+      podium.style.display = '';
+      podium.innerHTML = rows
+        .slice(0, 3)
+        .map(
+          (r) => `
+            <div class="card-subtle podium-item">
+              <div class="podium-rank">#${escapeHtml(r.rank)}</div>
+              <div class="podium-name">${escapeHtml(r.name)}</div>
+              <div class="podium-stars">${escapeHtml(r.stars)} ★</div>
+            </div>
+          `
+        )
+        .join('');
+    } else {
+      podium.style.display = 'none';
+      podium.innerHTML = '';
+    }
+  }
 
   if (!rows.length) {
-    podium.innerHTML = '';
-    list.innerHTML = `<div class="card-subtle" style="text-align:center;color:var(--text-muted);">Рейтинг пока пуст</div>`;
+    const emptyText =
+      state.leaderPeriod === 'week'
+        ? 'За неделю пока никто не набрал звёзд'
+        : 'Рейтинг пока пуст';
+    list.innerHTML = `<div class="card-subtle" style="text-align:center;color:var(--text-muted);">${escapeHtml(emptyText)}</div>`;
     return;
   }
 
-  const top3 = [rows[1], rows[0], rows[2]].filter(Boolean);
-  podium.innerHTML = top3.map((u) => {
-    const isFirst = u.rank === 1;
-    const initial = escapeHtml(String(u.name || '?').replace('@', '').charAt(0).toUpperCase());
-    return `
-      <div class="podium-card ${isFirst ? 'first' : ''}">
-        <div class="avatar">${initial}</div>
-        <div class="row-name" style="font-size:12px;">${escapeHtml(u.name)}</div>
-        <div class="row-stars" style="font-size:12px;">${fmt(u.stars)} ★</div>
-        <div style="font-size:11px;color:${isFirst ? 'var(--gold)' : 'var(--text-muted)'};margin-top:3px;">${isFirst ? '👑 1 место' : `${Number(u.rank)} место`}</div>
-      </div>`;
-  }).join('');
-
-  list.innerHTML = rows.slice(3).map((u) => {
-    const initial = escapeHtml(String(u.name || '?').replace('@', '').charAt(0).toUpperCase());
-    return `
-      <div class="card-subtle row-item">
-        <div class="row-left">
-          <span style="width:18px;color:var(--text-muted);font-size:13px;">${Number(u.rank)}</span>
-          <div class="avatar">${initial}</div>
-          <div><div class="row-name">${escapeHtml(u.name)}</div><div class="row-sub">${escapeHtml(u.sub || '')}</div></div>
+  list.innerHTML = rows
+    .map(
+      (r) => `
+        <div class="card-subtle leader-row">
+          <span>#${escapeHtml(r.rank)} <strong>${escapeHtml(r.name)}</strong></span>
+          <span>${escapeHtml(r.stars)} ★</span>
         </div>
-        <div class="row-stars">${fmt(u.stars)} ★</div>
-      </div>`;
-  }).join('');
+      `
+    )
+    .join('');
 }
 
-async function setLeaderPeriod(period, btn) {
-  state.leaderPeriod = period;
-  btn.parentElement.querySelectorAll('.filter-pill').forEach((p) => p.classList.remove('active'));
-  btn.classList.add('active');
-  renderLeaders();
+async function checkTask(taskId) {
+  const task = state.tasks.find((t) => Number(t.id) === Number(taskId));
+  if (task?.url) {
+    openChannel();
+  }
   try {
-    const data = await apiRequest(`/leaders?period=${encodeURIComponent(period)}`);
-    if (Array.isArray(data?.rows)) {
-      state.leaders[period] = data.rows;
-      renderLeaders();
+    const data = await apiRequest('/tasks/check', {
+      method: 'POST',
+      body: JSON.stringify({
+        task_id: Number(taskId),
+        init_data: tg?.initData || '',
+        user_id: tgUserId || null,
+      }),
+    });
+    if (task) {
+      task.status = data.status || task.status;
+      task.progress = data.progress ?? task.progress;
+      task.time = data.time || task.time;
     }
-  } catch (_) {}
-}
-
-function switchTab(tab, btn) {
-  document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
-  const target = document.getElementById(`tab-${tab}`);
-  if (target) target.classList.add('active');
-  btn.classList.add('active');
-  tg?.HapticFeedback?.selectionChanged?.();
+    renderTasks();
+    renderBalanceAndProfile();
+    showToast(data.message || 'Статус обновлён');
+  } catch (err) {
+    showToast(`Ошибка проверки: ${err.message}`);
+  }
 }
 
 function openWithdrawSheet() {
+  document.getElementById('sheet-balance').textContent = `${state.balance} ★`;
   document.getElementById('withdraw-backdrop')?.classList.add('open');
 }
 
-function closeWithdrawSheet(e) {
-  if (!e || e.target.id === 'withdraw-backdrop') {
-    document.getElementById('withdraw-backdrop')?.classList.remove('open');
-  }
+function closeWithdrawSheet(event) {
+  if (event && event.target !== event.currentTarget) return;
+  document.getElementById('withdraw-backdrop')?.classList.remove('open');
 }
 
 async function submitWithdraw() {
-  const amount = Number(document.getElementById('withdraw-amount')?.value);
-  if (!amount || amount < 100) return notify('Минимальная сумма вывода — 100 ★');
-  if (amount > state.balance) return notify('Недостаточно доступных звёзд');
-
+  const input = document.getElementById('withdraw-amount');
+  const amount = Number(input?.value || 0);
+  if (amount < 100) {
+    showToast('Минимальная сумма вывода — 100 ★');
+    return;
+  }
   try {
-    const res = await apiRequest('/withdraw', {
+    const data = await apiRequest('/withdraw', {
       method: 'POST',
-      body: JSON.stringify({ amount, init_data: getInitData() })
+      body: JSON.stringify({
+        amount,
+        init_data: tg?.initData || '',
+        user_id: tgUserId || null,
+      }),
     });
-    if (typeof res?.balance === 'number') state.balance = res.balance;
-    else state.balance -= amount;
-    if (typeof res?.hold === 'number') state.hold = res.hold;
-    syncBalances();
-    syncLevelAndReferrals(res || {});
-    document.getElementById('withdraw-backdrop')?.classList.remove('open');
-    notify(res?.message || `Заявка на вывод ${fmt(amount)} ★ создана`);
+    state.balance = Number(data.balance ?? state.balance);
+    state.hold = Number(data.hold ?? state.hold);
+    renderBalanceAndProfile();
+    if (data.ok !== false) {
+      closeWithdrawSheet();
+    }
+    showToast(data.message || 'Заявка отправлена');
   } catch (err) {
-    notify(`Ошибка вывода: ${err.message}`);
+    showToast(`Ошибка вывода: ${err.message}`);
   }
 }
 
-function shareReferralLink() {
-  const input = document.getElementById('ref-link');
-  const rawUrl = (input && input.value ? input.value : 'https://t.me/krono_stars_bot').trim();
-  const text = [
-    'Зарабатывай звёзды, выполняя задания в Krono Stars:',
-    rawUrl,
-    'Канал: @krono_stars_channel',
-    'Поддержка: @Krono_Stars_support'
-  ].join('\n');
-
-  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent('')}&text=${encodeURIComponent(text)}`;
-
-  if (tg && typeof tg.openTelegramLink === 'function') {
-    tg.openTelegramLink(shareUrl);
-  } else {
-    window.open(shareUrl, '_blank', 'noopener,noreferrer');
+function fallbackCopyText(text) {
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch (_) {
+    ok = false;
   }
+  document.body.removeChild(area);
+  return ok;
 }
 
 function copyReferralLink() {
-  const input = document.getElementById('ref-link');
-  if (!input) return;
-  navigator.clipboard?.writeText?.(input.value).catch(() => {});
-  notify('Реферальная ссылка скопирована');
+  const text = state.refLink || defaultRefLink;
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(text).then(
+      () => showToast('Ссылка скопирована'),
+      () => showToast(fallbackCopyText(text) ? 'Ссылка скопирована' : 'Не удалось скопировать')
+    );
+    return;
+  }
+  showToast(fallbackCopyText(text) ? 'Ссылка скопирована' : 'Не удалось скопировать');
 }
 
-let toastTimer;
-function notify(msg) {
-  const el = document.getElementById('toast');
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+function shareReferralLink() {
+  const link = state.refLink || defaultRefLink;
+  const text = `Залетай в Krono Stars:\n${link}`;
+  if (tg && typeof tg.openTelegramLink === 'function') {
+    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent('Залетай в Krono Stars')}`;
+    tg.openTelegramLink(shareUrl);
+    return;
+  }
+  if (navigator.share) {
+    navigator.share({ title: 'Krono Stars', text, url: link }).catch(() => {});
+    return;
+  }
+  copyReferralLink();
 }
 
-let isBootstrapLoading = false;
-async function loadBootstrap() {
-  if (isBootstrapLoading) return;
-  isBootstrapLoading = true;
+async function loadLeaders(period = 'all') {
+  try {
+    const data = await apiRequest(`/leaders?period=${encodeURIComponent(period)}`);
+    state.leaders[period] = Array.isArray(data.rows) ? data.rows : [];
+  } catch (_) {
+    state.leaders[period] = [];
+  }
+  renderLeaders();
+}
+
+async function bootstrapApp() {
+  syncChannelBannerVisibility();
+  renderTasks();
+  renderLeaders();
+  renderBalanceAndProfile();
 
   try {
-    const data = await apiRequest('/bootstrap');
-    if (typeof data?.balance === 'number') state.balance = data.balance;
-    if (typeof data?.hold === 'number') state.hold = data.hold;
-    if (typeof data?.user?.strikes === 'number') state.strikes = data.user.strikes;
-    if (typeof data?.goal === 'number' && data.goal > 0) state.goal = data.goal;
-    if (Array.isArray(data?.tasks)) state.tasks = data.tasks;
-    if (data?.leaders) {
-      if (Array.isArray(data.leaders.all)) state.leaders.all = data.leaders.all;
-      if (Array.isArray(data.leaders.week)) state.leaders.week = data.leaders.week;
-    }
-    const refLinkEl = document.getElementById('ref-link');
-    if (data?.user?.ref_link && refLinkEl) {
-      refLinkEl.value = data.user.ref_link;
-    }
-    syncBalances();
-    syncLevelAndReferrals(data || {});
-    renderTasks();
-    renderLeaders();
+    const params = new URLSearchParams();
+    if (tgUserId) params.set('user_id', tgUserId);
+    if (tg?.initData) params.set('init_data', tg.initData);
+    const query = params.toString() ? `?${params.toString()}` : '';
+
+    const data = await apiRequest(`/bootstrap${query}`);
+    state.balance = Number(data.balance || 0);
+    state.hold = Number(data.hold || 0);
+    state.goal = Number(data.goal || 3000);
+    state.strikes = Number(data.user?.strikes || 0);
+    state.refLink = data.user?.ref_link || state.refLink;
+    state.tasks = Array.isArray(data.tasks) ? data.tasks : [];
+    state.referrals = Array.isArray(data.referrals) ? data.referrals : [];
+    state.referralsCount = Number(data.referrals_count ?? state.referrals.length ?? 0);
+    state.leaders = {
+      all: Array.isArray(data.leaders?.all) ? data.leaders.all : [],
+      week: Array.isArray(data.leaders?.week) ? data.leaders.week : [],
+    };
   } catch (err) {
-    syncBalances();
-    syncLevelAndReferrals({});
-    renderTasks();
-    renderLeaders();
-    notify(getInitData() ? `API не ответил: ${err.message}` : 'Открой мини-приложение в Telegram');
-  } finally {
-    isBootstrapLoading = false;
+    showToast(`API не ответил: ${err.message}`);
   }
+
+  renderBalanceAndProfile();
+  renderTasks();
+  renderLeaders();
 }
 
-syncChannelBanner();
-loadBootstrap();
-
-setInterval(() => {
-  if (document.visibilityState === 'visible') {
-    loadBootstrap();
-  }
-}, 15000);
+bootstrapApp();
