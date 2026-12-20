@@ -11,9 +11,12 @@ if (tg) {
     if (user) {
       const name = user.first_name || 'User';
       const handle = user.username ? `@${user.username}` : `id:${user.id}`;
-      document.getElementById('profile-name').textContent = `${name} • ${handle}`;
-      document.getElementById('profile-initial').textContent = name.charAt(0).toUpperCase();
-      document.getElementById('ref-link').value = `https://t.me/krono_stars_bot?start=ref_${user.id}`;
+      const nameEl = document.getElementById('profile-name');
+      const initialEl = document.getElementById('profile-initial');
+      const refLinkEl = document.getElementById('ref-link');
+      if (nameEl) nameEl.textContent = `${name} • ${handle}`;
+      if (initialEl) initialEl.textContent = name.charAt(0).toUpperCase();
+      if (refLinkEl) refLinkEl.value = `https://t.me/krono_stars_bot?start=ref_${user.id}`;
     }
   } catch (_) {}
 }
@@ -22,9 +25,12 @@ const state = {
   balance: 0,
   hold: 0,
   goal: 3000,
+  level: 'Новичок',
   filter: 'all',
   leaderPeriod: 'all',
   tasks: [],
+  referrals: [],
+  referralsCount: 0,
   leaders: {
     all: [],
     week: []
@@ -78,29 +84,91 @@ function openTaskUrl(url) {
   }
 }
 
+function getLevelByBalance(balance) {
+  const b = Number(balance || 0);
+  if (b >= 10000) return 'Легенда';
+  if (b >= 3000) return 'Ветеран';
+  if (b >= 1000) return 'Участник';
+  return 'Новичок';
+}
+
 function syncBalances() {
-  document.getElementById('balance-val').textContent = fmt(state.balance);
-  document.getElementById('hold-val').textContent = fmt(state.hold);
-  document.getElementById('profile-hold').textContent = `${fmt(state.hold)} ★`;
-  document.getElementById('sheet-balance').textContent = `${fmt(state.balance)} ★`;
+  const balanceEl = document.getElementById('balance-val');
+  const holdEl = document.getElementById('hold-val');
+  const profileHoldEl = document.getElementById('profile-hold');
+  const sheetBalanceEl = document.getElementById('sheet-balance');
+  const progressTextEl = document.getElementById('level-progress-text');
+  const progressBarEl = document.getElementById('level-progress-bar');
+
+  if (balanceEl) balanceEl.textContent = fmt(state.balance);
+  if (holdEl) holdEl.textContent = fmt(state.hold);
+  if (profileHoldEl) profileHoldEl.textContent = `${fmt(state.hold)} ★`;
+  if (sheetBalanceEl) sheetBalanceEl.textContent = `${fmt(state.balance)} ★`;
+
   const goal = state.goal || 3000;
   const pct = Math.min(100, Math.round((state.balance / goal) * 100));
-  document.getElementById('level-progress-text').textContent = `${fmt(state.balance)} / ${fmt(goal)} ★`;
-  document.getElementById('level-progress-bar').style.width = `${pct}%`;
+  if (progressTextEl) progressTextEl.textContent = `${fmt(state.balance)} / ${fmt(goal)} ★`;
+  if (progressBarEl) progressBarEl.style.width = `${pct}%`;
+}
+
+function renderReferrals(referrals = [], count = null) {
+  const countEl = document.getElementById('ref-count');
+  const listEl = document.getElementById('ref-list');
+  const total = typeof count === 'number' ? count : referrals.length;
+
+  if (countEl) countEl.textContent = String(total);
+  if (!listEl) return;
+
+  if (!referrals.length) {
+    listEl.innerHTML = `<div class="card-subtle" style="text-align:center;color:var(--text-muted);">Пока нет приглашённых друзей</div>`;
+    return;
+  }
+
+  listEl.innerHTML = referrals.map((r) => {
+    const name = r.username ? `@${r.username}` : (r.name || `id:${r.id}`);
+    const bonus = Number(r.bonus || r.reward || 0);
+    return `
+      <div class="card-subtle row-item">
+        <div class="row-left">
+          <div class="avatar">${String(name).replace('@', '').charAt(0).toUpperCase()}</div>
+          <div><div class="row-name">${name}</div><div class="row-sub">${r.status || 'Активен'}</div></div>
+        </div>
+        <div class="row-stars">+${fmt(bonus)} ★</div>
+      </div>`;
+  }).join('');
+}
+
+function syncLevelAndReferrals(data = {}) {
+  const levelText = data.level || data.rank || getLevelByBalance(state.balance);
+  state.level = levelText;
+
+  const levelEl = document.getElementById('level-name') || document.getElementById('profile-level');
+  if (levelEl) levelEl.textContent = levelText;
+
+  const refs = Array.isArray(data.referrals) ? data.referrals : state.referrals;
+  const refCount = typeof data.referrals_count === 'number'
+    ? data.referrals_count
+    : (typeof data.ref_count === 'number' ? data.ref_count : refs.length);
+
+  state.referrals = refs;
+  state.referralsCount = refCount;
+  renderReferrals(refs, refCount);
 }
 
 function renderTasks() {
   const list = document.getElementById('tasks-list');
-  const items = state.filter === 'all' ? state.tasks : state.tasks.filter(t => t.status === state.filter);
-  const activeCount = state.tasks.filter(t => t.status !== 'done').length;
-  document.getElementById('tasks-counter').textContent = `${activeCount} доступно`;
+  if (!list) return;
+  const items = state.filter === 'all' ? state.tasks : state.tasks.filter((t) => t.status === state.filter);
+  const activeCount = state.tasks.filter((t) => t.status !== 'done').length;
+  const counterEl = document.getElementById('tasks-counter');
+  if (counterEl) counterEl.textContent = `${activeCount} доступно`;
 
   if (!items.length) {
     list.innerHTML = `<div class="card-subtle" style="text-align:center;color:var(--text-muted);">В этом фильтре пока нет заданий</div>`;
     return;
   }
 
-  list.innerHTML = items.map(t => {
+  list.innerHTML = items.map((t) => {
     const actionBtn =
       t.status === 'check' ? `<button class="btn btn-green" onclick="onTaskAction(${t.id})">Проверить</button>` :
       t.status === 'todo' ? `<button class="btn btn-outline" onclick="onTaskAction(${t.id})">Выполнить</button>` :
@@ -131,7 +199,7 @@ function renderTasks() {
 }
 
 async function onTaskAction(id) {
-  const t = state.tasks.find(x => x.id === id);
+  const t = state.tasks.find((x) => x.id === id);
   if (!t) return;
 
   if (t.status === 'todo') {
@@ -162,6 +230,7 @@ async function onTaskAction(id) {
       notify(res?.message || `+${t.reward} ★ отправлено в холд`);
       tg?.HapticFeedback?.impactOccurred?.('light');
       syncBalances();
+      syncLevelAndReferrals(res || {});
       renderTasks();
     } catch (err) {
       notify(`Ошибка проверки: ${err.message}`);
@@ -171,7 +240,7 @@ async function onTaskAction(id) {
 
 function setTaskFilter(filter, btn) {
   state.filter = filter;
-  document.querySelectorAll('#task-filters .filter-pill').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('#task-filters .filter-pill').forEach((p) => p.classList.remove('active'));
   btn.classList.add('active');
   renderTasks();
 }
@@ -180,6 +249,7 @@ function renderLeaders() {
   const rows = state.leaders[state.leaderPeriod] || [];
   const podium = document.getElementById('podium-box');
   const list = document.getElementById('leaders-list');
+  if (!podium || !list) return;
 
   if (!rows.length) {
     podium.innerHTML = '';
@@ -188,7 +258,7 @@ function renderLeaders() {
   }
 
   const top3 = [rows[1], rows[0], rows[2]].filter(Boolean);
-  podium.innerHTML = top3.map(u => {
+  podium.innerHTML = top3.map((u) => {
     const isFirst = u.rank === 1;
     const initial = String(u.name || '?').replace('@', '').charAt(0).toUpperCase();
     return `
@@ -200,7 +270,7 @@ function renderLeaders() {
       </div>`;
   }).join('');
 
-  list.innerHTML = rows.slice(3).map(u => {
+  list.innerHTML = rows.slice(3).map((u) => {
     const initial = String(u.name || '?').replace('@', '').charAt(0).toUpperCase();
     return `
       <div class="card-subtle row-item">
@@ -216,7 +286,7 @@ function renderLeaders() {
 
 async function setLeaderPeriod(period, btn) {
   state.leaderPeriod = period;
-  btn.parentElement.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+  btn.parentElement.querySelectorAll('.filter-pill').forEach((p) => p.classList.remove('active'));
   btn.classList.add('active');
   renderLeaders();
   try {
@@ -229,20 +299,26 @@ async function setLeaderPeriod(period, btn) {
 }
 
 function switchTab(tab, btn) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById(`tab-${tab}`).classList.add('active');
+  document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+  const target = document.getElementById(`tab-${tab}`);
+  if (target) target.classList.add('active');
   btn.classList.add('active');
   tg?.HapticFeedback?.selectionChanged?.();
 }
 
-function openWithdrawSheet() { document.getElementById('withdraw-backdrop').classList.add('open'); }
+function openWithdrawSheet() {
+  document.getElementById('withdraw-backdrop')?.classList.add('open');
+}
+
 function closeWithdrawSheet(e) {
-  if (!e || e.target.id === 'withdraw-backdrop') document.getElementById('withdraw-backdrop').classList.remove('open');
+  if (!e || e.target.id === 'withdraw-backdrop') {
+    document.getElementById('withdraw-backdrop')?.classList.remove('open');
+  }
 }
 
 async function submitWithdraw() {
-  const amount = Number(document.getElementById('withdraw-amount').value);
+  const amount = Number(document.getElementById('withdraw-amount')?.value);
   if (!amount || amount < 100) return notify('Минимальная сумма вывода — 100 ★');
   if (amount > state.balance) return notify('Недостаточно доступных звёзд');
 
@@ -255,7 +331,8 @@ async function submitWithdraw() {
     else state.balance -= amount;
     if (typeof res?.hold === 'number') state.hold = res.hold;
     syncBalances();
-    document.getElementById('withdraw-backdrop').classList.remove('open');
+    syncLevelAndReferrals(res || {});
+    document.getElementById('withdraw-backdrop')?.classList.remove('open');
     notify(res?.message || `Заявка на вывод ${fmt(amount)} ★ создана`);
   } catch (err) {
     notify(`Ошибка вывода: ${err.message}`);
@@ -264,6 +341,7 @@ async function submitWithdraw() {
 
 function copyReferralLink() {
   const input = document.getElementById('ref-link');
+  if (!input) return;
   navigator.clipboard?.writeText?.(input.value).catch(() => {});
   notify('Реферальная ссылка скопирована');
 }
@@ -271,16 +349,17 @@ function copyReferralLink() {
 let toastTimer;
 function notify(msg) {
   const el = document.getElementById('toast');
+  if (!el) return;
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
+let isBootstrapLoading = false;
 async function loadBootstrap() {
-  syncBalances();
-  renderTasks();
-  renderLeaders();
+  if (isBootstrapLoading) return;
+  isBootstrapLoading = true;
 
   try {
     const data = await apiRequest('/bootstrap');
@@ -292,15 +371,29 @@ async function loadBootstrap() {
       if (Array.isArray(data.leaders.all)) state.leaders.all = data.leaders.all;
       if (Array.isArray(data.leaders.week)) state.leaders.week = data.leaders.week;
     }
-    if (data?.user?.ref_link) {
-      document.getElementById('ref-link').value = data.user.ref_link;
+    const refLinkEl = document.getElementById('ref-link');
+    if (data?.user?.ref_link && refLinkEl) {
+      refLinkEl.value = data.user.ref_link;
     }
     syncBalances();
+    syncLevelAndReferrals(data || {});
     renderTasks();
     renderLeaders();
   } catch (err) {
+    syncBalances();
+    syncLevelAndReferrals({});
+    renderTasks();
+    renderLeaders();
     notify(getInitData() ? `API не ответил: ${err.message}` : 'Открой мини-приложение в Telegram');
+  } finally {
+    isBootstrapLoading = false;
   }
 }
 
 loadBootstrap();
+
+setInterval(() => {
+  if (document.visibilityState === 'visible') {
+    loadBootstrap();
+  }
+}, 15000);
