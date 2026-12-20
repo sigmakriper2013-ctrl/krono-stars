@@ -1,3 +1,5 @@
+const API_BASE = 'https://krono-stars-api.onrender.com';
+
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 if (tg) {
   try {
@@ -17,36 +19,52 @@ if (tg) {
 }
 
 const state = {
-  balance: 2450,
-  hold: 820,
+  balance: 0,
+  hold: 0,
+  goal: 3000,
   filter: 'all',
   leaderPeriod: 'all',
-  tasks: [
-    { id: 1, icon: '✈', title: 'Канал @CryptoPulse', meta: 'Подписка • Холд 48ч', reward: 150, status: 'todo', progress: 0, time: 'Не начато', url: 'https://t.me/CryptoPulse' },
-    { id: 2, icon: '💬', title: 'Пост & Реакция • @GamerHub', meta: 'Реакция • Холд 24ч', reward: 50, status: 'check', progress: 100, time: 'Готово к проверке', url: 'https://t.me/GamerHub' },
-    { id: 3, icon: '⏳', title: 'Канал @AlphaDrops', meta: 'Подписка • Холд 48ч', reward: 200, status: 'hold', progress: 45, time: 'Осталось 31ч 14м', url: 'https://t.me/AlphaDrops' }
-  ],
+  tasks: [],
   leaders: {
-    all: [
-      { rank: 1, name: '@star_king', sub: '112 заданий', stars: 12850 },
-      { rank: 2, name: '@crypto_max', sub: '96 заданий', stars: 9420 },
-      { rank: 3, name: '@anna_krono', sub: '89 заданий', stars: 8110 },
-      { rank: 4, name: '@vlad_trade', sub: '84 задания', stars: 7640 },
-      { rank: 5, name: '@liza_star', sub: '71 задание', stars: 7210 },
-      { rank: 6, name: '@artem_tg', sub: '68 заданий', stars: 6890 }
-    ],
-    week: [
-      { rank: 1, name: '@anna_krono', sub: '24 за неделю', stars: 2640 },
-      { rank: 2, name: '@star_king', sub: '21 за неделю', stars: 2390 },
-      { rank: 3, name: '@liza_star', sub: '19 за неделю', stars: 2010 },
-      { rank: 4, name: '@crypto_max', sub: '17 за неделю', stars: 1850 },
-      { rank: 5, name: '@vlad_trade', sub: '15 за неделю', stars: 1620 },
-      { rank: 6, name: '@artem_tg', sub: '12 за неделю', stars: 1390 }
-    ]
+    all: [],
+    week: []
   }
 };
 
-const fmt = (n) => Number(n).toLocaleString('ru-RU').replace(/\u00A0/g, ',');
+const fmt = (n) => Number(n || 0).toLocaleString('ru-RU').replace(/\u00A0/g, ',');
+
+function getInitData() {
+  return tg && typeof tg.initData === 'string' ? tg.initData : '';
+}
+
+async function apiRequest(path, options = {}) {
+  const initData = getInitData();
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(options.headers || {})
+  };
+  if (initData) {
+    headers['X-Telegram-Init-Data'] = initData;
+  }
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers
+  });
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch (_) {
+    data = null;
+  }
+
+  if (!response.ok) {
+    const detail = data && (data.detail || data.message || data.error);
+    throw new Error(detail || `HTTP ${response.status}`);
+  }
+  return data;
+}
 
 function openTaskUrl(url) {
   if (!url) return;
@@ -65,8 +83,9 @@ function syncBalances() {
   document.getElementById('hold-val').textContent = fmt(state.hold);
   document.getElementById('profile-hold').textContent = `${fmt(state.hold)} ★`;
   document.getElementById('sheet-balance').textContent = `${fmt(state.balance)} ★`;
-  const pct = Math.min(100, Math.round((state.balance / 3000) * 100));
-  document.getElementById('level-progress-text').textContent = `${fmt(state.balance)} / 3,000 ★`;
+  const goal = state.goal || 3000;
+  const pct = Math.min(100, Math.round((state.balance / goal) * 100));
+  document.getElementById('level-progress-text').textContent = `${fmt(state.balance)} / ${fmt(goal)} ★`;
   document.getElementById('level-progress-bar').style.width = `${pct}%`;
 }
 
@@ -92,18 +111,18 @@ function renderTasks() {
       <div class="card-subtle">
         <div class="task-top">
           <div class="task-left">
-            <div class="task-icon">${t.icon}</div>
+            <div class="task-icon">${t.icon || '★'}</div>
             <div style="min-width:0;">
               <div class="task-title">${t.title}</div>
-              <div class="task-meta">${t.meta}</div>
+              <div class="task-meta">${t.meta || ''}</div>
             </div>
           </div>
           <div class="reward-badge">+${t.reward} ★</div>
         </div>
         <div class="task-bottom">
           <div class="progress-wrap">
-            <div class="progress-meta"><span>${t.time}</span><span>${t.progress}%</span></div>
-            <div class="progress-track"><div class="progress-fill ${t.status === 'done' ? 'done' : ''}" style="width:${t.progress}%;"></div></div>
+            <div class="progress-meta"><span>${t.time || ''}</span><span>${t.progress || 0}%</span></div>
+            <div class="progress-track"><div class="progress-fill ${t.status === 'done' ? 'done' : ''}" style="width:${t.progress || 0}%;"></div></div>
           </div>
           ${actionBtn}
         </div>
@@ -111,25 +130,43 @@ function renderTasks() {
   }).join('');
 }
 
-function onTaskAction(id) {
+async function onTaskAction(id) {
   const t = state.tasks.find(x => x.id === id);
   if (!t) return;
+
   if (t.status === 'todo') {
     openTaskUrl(t.url);
     t.status = 'check';
     t.progress = 100;
     t.time = 'Готово к проверке';
     notify(`Открыто «${t.title}»`);
-  } else if (t.status === 'check') {
-    t.status = 'hold';
-    t.progress = 50;
-    state.hold += t.reward;
-    t.time = 'Холд 48ч • Антифрод';
-    notify(`+${t.reward} ★ отправлено в холд`);
+    tg?.HapticFeedback?.impactOccurred?.('light');
+    renderTasks();
+    return;
   }
-  tg?.HapticFeedback?.impactOccurred?.('light');
-  syncBalances();
-  renderTasks();
+
+  if (t.status === 'check') {
+    try {
+      const res = await apiRequest('/tasks/check', {
+        method: 'POST',
+        body: JSON.stringify({ task_id: id, init_data: getInitData() })
+      });
+      if (typeof res?.balance === 'number') state.balance = res.balance;
+      if (typeof res?.hold === 'number') state.hold = res.hold;
+      if (Array.isArray(res?.tasks)) state.tasks = res.tasks;
+      else {
+        t.status = res?.status || 'hold';
+        t.progress = res?.progress ?? 50;
+        t.time = res?.time || 'Холд 48ч • Антифрод';
+      }
+      notify(res?.message || `+${t.reward} ★ отправлено в холд`);
+      tg?.HapticFeedback?.impactOccurred?.('light');
+      syncBalances();
+      renderTasks();
+    } catch (err) {
+      notify(`Ошибка проверки: ${err.message}`);
+    }
+  }
 }
 
 function setTaskFilter(filter, btn) {
@@ -140,11 +177,20 @@ function setTaskFilter(filter, btn) {
 }
 
 function renderLeaders() {
-  const rows = state.leaders[state.leaderPeriod];
+  const rows = state.leaders[state.leaderPeriod] || [];
+  const podium = document.getElementById('podium-box');
+  const list = document.getElementById('leaders-list');
+
+  if (!rows.length) {
+    podium.innerHTML = '';
+    list.innerHTML = `<div class="card-subtle" style="text-align:center;color:var(--text-muted);">Рейтинг пока пуст</div>`;
+    return;
+  }
+
   const top3 = [rows[1], rows[0], rows[2]].filter(Boolean);
-  document.getElementById('podium-box').innerHTML = top3.map(u => {
+  podium.innerHTML = top3.map(u => {
     const isFirst = u.rank === 1;
-    const initial = u.name.replace('@', '').charAt(0).toUpperCase();
+    const initial = String(u.name || '?').replace('@', '').charAt(0).toUpperCase();
     return `
       <div class="podium-card ${isFirst ? 'first' : ''}">
         <div class="avatar">${initial}</div>
@@ -154,25 +200,32 @@ function renderLeaders() {
       </div>`;
   }).join('');
 
-  document.getElementById('leaders-list').innerHTML = rows.slice(3).map(u => {
-    const initial = u.name.replace('@', '').charAt(0).toUpperCase();
+  list.innerHTML = rows.slice(3).map(u => {
+    const initial = String(u.name || '?').replace('@', '').charAt(0).toUpperCase();
     return `
       <div class="card-subtle row-item">
         <div class="row-left">
           <span style="width:18px;color:var(--text-muted);font-size:13px;">${u.rank}</span>
           <div class="avatar">${initial}</div>
-          <div><div class="row-name">${u.name}</div><div class="row-sub">${u.sub}</div></div>
+          <div><div class="row-name">${u.name}</div><div class="row-sub">${u.sub || ''}</div></div>
         </div>
         <div class="row-stars">${fmt(u.stars)} ★</div>
       </div>`;
   }).join('');
 }
 
-function setLeaderPeriod(period, btn) {
+async function setLeaderPeriod(period, btn) {
   state.leaderPeriod = period;
   btn.parentElement.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
   btn.classList.add('active');
   renderLeaders();
+  try {
+    const data = await apiRequest(`/leaders?period=${encodeURIComponent(period)}`);
+    if (Array.isArray(data?.rows)) {
+      state.leaders[period] = data.rows;
+      renderLeaders();
+    }
+  } catch (_) {}
 }
 
 function switchTab(tab, btn) {
@@ -187,14 +240,26 @@ function openWithdrawSheet() { document.getElementById('withdraw-backdrop').clas
 function closeWithdrawSheet(e) {
   if (!e || e.target.id === 'withdraw-backdrop') document.getElementById('withdraw-backdrop').classList.remove('open');
 }
-function submitWithdraw() {
+
+async function submitWithdraw() {
   const amount = Number(document.getElementById('withdraw-amount').value);
   if (!amount || amount < 100) return notify('Минимальная сумма вывода — 100 ★');
   if (amount > state.balance) return notify('Недостаточно доступных звёзд');
-  state.balance -= amount;
-  syncBalances();
-  document.getElementById('withdraw-backdrop').classList.remove('open');
-  notify(`Заявка на вывод ${fmt(amount)} ★ создана (демо)`);
+
+  try {
+    const res = await apiRequest('/withdraw', {
+      method: 'POST',
+      body: JSON.stringify({ amount, init_data: getInitData() })
+    });
+    if (typeof res?.balance === 'number') state.balance = res.balance;
+    else state.balance -= amount;
+    if (typeof res?.hold === 'number') state.hold = res.hold;
+    syncBalances();
+    document.getElementById('withdraw-backdrop').classList.remove('open');
+    notify(res?.message || `Заявка на вывод ${fmt(amount)} ★ создана`);
+  } catch (err) {
+    notify(`Ошибка вывода: ${err.message}`);
+  }
 }
 
 function copyReferralLink() {
@@ -212,6 +277,30 @@ function notify(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
-syncBalances();
-renderTasks();
-renderLeaders();
+async function loadBootstrap() {
+  syncBalances();
+  renderTasks();
+  renderLeaders();
+
+  try {
+    const data = await apiRequest('/bootstrap');
+    if (typeof data?.balance === 'number') state.balance = data.balance;
+    if (typeof data?.hold === 'number') state.hold = data.hold;
+    if (typeof data?.goal === 'number' && data.goal > 0) state.goal = data.goal;
+    if (Array.isArray(data?.tasks)) state.tasks = data.tasks;
+    if (data?.leaders) {
+      if (Array.isArray(data.leaders.all)) state.leaders.all = data.leaders.all;
+      if (Array.isArray(data.leaders.week)) state.leaders.week = data.leaders.week;
+    }
+    if (data?.user?.ref_link) {
+      document.getElementById('ref-link').value = data.user.ref_link;
+    }
+    syncBalances();
+    renderTasks();
+    renderLeaders();
+  } catch (err) {
+    notify(getInitData() ? `API не ответил: ${err.message}` : 'Открой мини-приложение в Telegram');
+  }
+}
+
+loadBootstrap();
