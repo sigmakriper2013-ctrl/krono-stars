@@ -1,4 +1,7 @@
 const API_BASE = 'https://krono-stars-api.onrender.com';
+const CHANNEL_URL = 'https://t.me/krono_stars_channel';
+const SUPPORT_URL = 'https://t.me/Krono_Stars_support';
+const CHANNEL_DISMISSED_KEY = 'krono_channel_dismissed_v1';
 
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 if (tg) {
@@ -39,6 +42,15 @@ const state = {
 };
 
 const fmt = (n) => Number(n || 0).toLocaleString('ru-RU').replace(/\u00A0/g, ',');
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 function getInitData() {
   return tg && typeof tg.initData === 'string' ? tg.initData : '';
@@ -83,6 +95,36 @@ function openTaskUrl(url) {
   } else {
     window.open(url, '_blank', 'noopener,noreferrer');
   }
+}
+
+function syncChannelBanner() {
+  const card = document.getElementById('channel-promo-card');
+  if (!card) return;
+  let hidden = false;
+  try {
+    hidden = localStorage.getItem(CHANNEL_DISMISSED_KEY) === '1';
+  } catch (_) {}
+  card.style.display = hidden ? 'none' : 'flex';
+}
+
+function dismissChannelBanner() {
+  try {
+    localStorage.setItem(CHANNEL_DISMISSED_KEY, '1');
+  } catch (_) {}
+  syncChannelBanner();
+  notify('Карточка канала скрыта');
+}
+
+function openChannel() {
+  openTaskUrl(CHANNEL_URL);
+  try {
+    localStorage.setItem(CHANNEL_DISMISSED_KEY, '1');
+  } catch (_) {}
+  syncChannelBanner();
+}
+
+function openSupport() {
+  openTaskUrl(SUPPORT_URL);
 }
 
 function getLevelByBalance(balance) {
@@ -141,11 +183,12 @@ function renderReferrals(referrals = [], count = null) {
   listEl.innerHTML = referrals.map((r) => {
     const name = r.username ? `@${r.username}` : (r.name || `id:${r.id}`);
     const bonus = Number(r.bonus || r.reward || 0);
+    const initial = escapeHtml(String(name).replace('@', '').charAt(0).toUpperCase());
     return `
       <div class="card-subtle row-item">
         <div class="row-left">
-          <div class="avatar">${String(name).replace('@', '').charAt(0).toUpperCase()}</div>
-          <div><div class="row-name">${name}</div><div class="row-sub">${r.status || 'Активен'}</div></div>
+          <div class="avatar">${initial}</div>
+          <div><div class="row-name">${escapeHtml(name)}</div><div class="row-sub">${escapeHtml(r.status || 'Активен')}</div></div>
         </div>
         <div class="row-stars">+${fmt(bonus)} ★</div>
       </div>`;
@@ -183,9 +226,10 @@ function renderTasks() {
   }
 
   list.innerHTML = items.map((t) => {
+    const id = Number(t.id);
     const actionBtn =
-      t.status === 'check' ? `<button class="btn btn-green" onclick="onTaskAction(${t.id})">Проверить</button>` :
-      t.status === 'todo' ? `<button class="btn btn-outline" onclick="onTaskAction(${t.id})">Выполнить</button>` :
+      t.status === 'check' ? `<button class="btn btn-green" onclick="onTaskAction(${id})">Проверить</button>` :
+      t.status === 'todo' ? `<button class="btn btn-outline" onclick="onTaskAction(${id})">Выполнить</button>` :
       t.status === 'hold' ? `<button class="btn btn-outline" disabled>В холде</button>` :
       `<button class="btn btn-outline" disabled>Готово</button>`;
 
@@ -193,18 +237,18 @@ function renderTasks() {
       <div class="card-subtle">
         <div class="task-top">
           <div class="task-left">
-            <div class="task-icon">${t.icon || '★'}</div>
+            <div class="task-icon">${escapeHtml(t.icon || '★')}</div>
             <div style="min-width:0;">
-              <div class="task-title">${t.title}</div>
-              <div class="task-meta">${t.meta || ''}</div>
+              <div class="task-title">${escapeHtml(t.title)}</div>
+              <div class="task-meta">${escapeHtml(t.meta || '')}</div>
             </div>
           </div>
-          <div class="reward-badge">+${t.reward} ★</div>
+          <div class="reward-badge">+${Number(t.reward || 0)} ★</div>
         </div>
         <div class="task-bottom">
           <div class="progress-wrap">
-            <div class="progress-meta"><span>${t.time || ''}</span><span>${t.progress || 0}%</span></div>
-            <div class="progress-track"><div class="progress-fill ${t.status === 'done' ? 'done' : ''}" style="width:${t.progress || 0}%;"></div></div>
+            <div class="progress-meta"><span>${escapeHtml(t.time || '')}</span><span>${Number(t.progress || 0)}%</span></div>
+            <div class="progress-track"><div class="progress-fill ${t.status === 'done' ? 'done' : ''}" style="width:${Number(t.progress || 0)}%;"></div></div>
           </div>
           ${actionBtn}
         </div>
@@ -274,24 +318,24 @@ function renderLeaders() {
   const top3 = [rows[1], rows[0], rows[2]].filter(Boolean);
   podium.innerHTML = top3.map((u) => {
     const isFirst = u.rank === 1;
-    const initial = String(u.name || '?').replace('@', '').charAt(0).toUpperCase();
+    const initial = escapeHtml(String(u.name || '?').replace('@', '').charAt(0).toUpperCase());
     return `
       <div class="podium-card ${isFirst ? 'first' : ''}">
         <div class="avatar">${initial}</div>
-        <div class="row-name" style="font-size:12px;">${u.name}</div>
+        <div class="row-name" style="font-size:12px;">${escapeHtml(u.name)}</div>
         <div class="row-stars" style="font-size:12px;">${fmt(u.stars)} ★</div>
-        <div style="font-size:11px;color:${isFirst ? 'var(--gold)' : 'var(--text-muted)'};margin-top:3px;">${isFirst ? '👑 1 место' : `${u.rank} место`}</div>
+        <div style="font-size:11px;color:${isFirst ? 'var(--gold)' : 'var(--text-muted)'};margin-top:3px;">${isFirst ? '👑 1 место' : `${Number(u.rank)} место`}</div>
       </div>`;
   }).join('');
 
   list.innerHTML = rows.slice(3).map((u) => {
-    const initial = String(u.name || '?').replace('@', '').charAt(0).toUpperCase();
+    const initial = escapeHtml(String(u.name || '?').replace('@', '').charAt(0).toUpperCase());
     return `
       <div class="card-subtle row-item">
         <div class="row-left">
-          <span style="width:18px;color:var(--text-muted);font-size:13px;">${u.rank}</span>
+          <span style="width:18px;color:var(--text-muted);font-size:13px;">${Number(u.rank)}</span>
           <div class="avatar">${initial}</div>
-          <div><div class="row-name">${u.name}</div><div class="row-sub">${u.sub || ''}</div></div>
+          <div><div class="row-name">${escapeHtml(u.name)}</div><div class="row-sub">${escapeHtml(u.sub || '')}</div></div>
         </div>
         <div class="row-stars">${fmt(u.stars)} ★</div>
       </div>`;
@@ -355,9 +399,16 @@ async function submitWithdraw() {
 
 function shareReferralLink() {
   const input = document.getElementById('ref-link');
-  const url = input ? input.value : 'https://t.me/krono_stars_bot';
-  const text = 'Зарабатывай звёзды, выполняя задания в Krono Stars:';
-  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+  const rawUrl = (input && input.value ? input.value : 'https://t.me/krono_stars_bot').trim();
+  const text = [
+    '🎁 Бесплатные звёзды и задания в Krono Stars!',
+    '⭐ Зарабатывай ★ за простые активности и приглашения.',
+    '',
+    '📢 Канал: @krono_stars_channel',
+    '💬 Поддержка: @Krono_Stars_support'
+  ].join('\n');
+
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(rawUrl)}&text=${encodeURIComponent(text)}`;
 
   if (tg && typeof tg.openTelegramLink === 'function') {
     tg.openTelegramLink(shareUrl);
@@ -418,6 +469,7 @@ async function loadBootstrap() {
   }
 }
 
+syncChannelBanner();
 loadBootstrap();
 
 setInterval(() => {
