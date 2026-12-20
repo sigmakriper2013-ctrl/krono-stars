@@ -303,16 +303,17 @@ async function checkTask(taskId) {
   }
 }
 
+function getWithdrawTierButtons() {
+  return document.querySelectorAll('#withdraw-backdrop button[data-tier]');
+}
+
 function selectWithdrawTier(tier) {
   const value = Number(tier);
   if (!state.giftTiers.includes(value)) return;
   state.selectedTier = value;
 
-  // Подсвечиваем выбранную кнопку в окне вывода
-  const buttons = document.querySelectorAll('#withdraw-backdrop button[onclick^="selectWithdrawTier"]');
-  buttons.forEach((btn) => {
-    const match = btn.getAttribute('onclick')?.match(/selectWithdrawTier\((\d+)\)/);
-    const isSelected = match && Number(match[1]) === value;
+  getWithdrawTierButtons().forEach((btn) => {
+    const isSelected = Number(btn.dataset.tier) === value;
     btn.style.background = isSelected ? '#F5C451' : '';
     btn.style.color = isSelected ? '#0B0F17' : '';
     btn.style.fontWeight = isSelected ? '700' : '';
@@ -321,8 +322,7 @@ function selectWithdrawTier(tier) {
 
 function openWithdrawSheet() {
   state.selectedTier = null;
-  const buttons = document.querySelectorAll('#withdraw-backdrop button[onclick^="selectWithdrawTier"]');
-  buttons.forEach((btn) => {
+  getWithdrawTierButtons().forEach((btn) => {
     btn.style.background = '';
     btn.style.color = '';
     btn.style.fontWeight = '';
