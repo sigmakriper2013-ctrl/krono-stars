@@ -367,6 +367,13 @@ async function submitWithdraw() {
   }
 }
 
+document.getElementById('withdraw-backdrop')?.addEventListener('click', (event) => {
+  const btn = event.target.closest('button[data-tier]');
+  if (!btn) return;
+  event.stopPropagation();
+  selectWithdrawTier(btn.dataset.tier);
+});
+
 function fallbackCopyText(text) {
   const area = document.createElement('textarea');
   area.value = text;
