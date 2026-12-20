@@ -353,6 +353,19 @@ async function submitWithdraw() {
   }
 }
 
+function shareReferralLink() {
+  const input = document.getElementById('ref-link');
+  const url = input ? input.value : 'https://t.me/krono_stars_bot';
+  const text = 'Зарабатывай звёзды, выполняя задания в Krono Stars:';
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+
+  if (tg && typeof tg.openTelegramLink === 'function') {
+    tg.openTelegramLink(shareUrl);
+  } else {
+    window.open(shareUrl, '_blank', 'noopener,noreferrer');
+  }
+}
+
 function copyReferralLink() {
   const input = document.getElementById('ref-link');
   if (!input) return;
