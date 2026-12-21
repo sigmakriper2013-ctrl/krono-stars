@@ -6,6 +6,7 @@ const CHANNEL_URL = `https://t.me/${CHANNEL_USERNAME}`;
 const SUPPORT_URL = `https://t.me/${SUPPORT_USERNAME}`;
 const CHANNEL_DISMISSED_KEY = 'krono_channel_dismissed_v1';
 const ALLOWED_TIERS = [15, 25, 50, 100];
+const NFT_MIN_TIER = 500;
 const ADMIN_USERNAME = 'tretyi23';
 
 function setText(id, value) { const el = document.getElementById(id); if (el) el.textContent = String(value ?? ''); }
@@ -77,14 +78,20 @@ function statusLabel(s) { return s === 'approved' ? 'Одобрено' : s === '
 function renderWithdrawals() {
   const box = document.getElementById('withdrawals-list'); if (!box) return;
   const rows = Array.isArray(state.withdrawals) ? state.withdrawals : [];
-  box.innerHTML = rows.length ? rows.map((w) => `<div class="card-subtle leader-row"><span>#${escapeHtml(w.id)} • <strong>${escapeHtml(w.amount)} ★</strong></span><span>${escapeHtml(statusLabel(w.status))}</span></div>`).join('') : '<div class="card-subtle" style="text-align:center;color:var(--text-muted);">Заявок на вывод пока нет</div>';
+  box.innerHTML = rows.length ? rows.map((w) => {
+    const suffix = w.mode === 'nft_all' || Number(w.amount) >= NFT_MIN_TIER ? ' • NFT / весь баланс' : '';
+    return `<div class="card-subtle leader-row"><span>#${escapeHtml(w.id)} • <strong>${escapeHtml(w.amount)} ★</strong>${suffix}</span><span>${escapeHtml(statusLabel(w.status))}</span></div>`;
+  }).join('') : '<div class="card-subtle" style="text-align:center;color:var(--text-muted);">Заявок на вывод пока нет</div>';
 }
 function renderAdminPanel() {
   const panel = document.getElementById('admin-panel'); if (!panel) return;
   const allowed = Boolean(state.isAdmin) && isTretyi23; panel.style.display = allowed ? 'block' : 'none'; if (!allowed) return;
   const list = document.getElementById('admin-withdrawals-list'); if (!list) return;
   const pending = (state.adminWithdrawals || []).filter((w) => w.status === 'pending');
-  list.innerHTML = pending.length ? pending.map((w) => `<div class="card-subtle" style="margin-top:8px;"><div style="font-size:13px;">#${escapeHtml(w.id)} • <strong>@${escapeHtml(w.username || w.user_id)}</strong> • <strong>${escapeHtml(w.amount)} ★</strong></div><div class="actions-row" style="margin-top:8px;"><button class="btn btn-gold" type="button" onclick="decideWithdraw('${escapeHtml(w.id)}', 'approve')">Одобрить</button><button class="btn btn-outline" type="button" onclick="decideWithdraw('${escapeHtml(w.id)}', 'reject')">Отклонить</button></div></div>`).join('') : '<div class="card-subtle" style="color:var(--text-muted);font-size:12px;">Нет заявок на модерации</div>';
+  list.innerHTML = pending.length ? pending.map((w) => {
+    const tag = w.mode === 'nft_all' || Number(w.amount) >= NFT_MIN_TIER ? ' • NFT' : '';
+    return `<div class="card-subtle" style="margin-top:8px;"><div style="font-size:13px;">#${escapeHtml(w.id)} • <strong>@${escapeHtml(w.username || w.user_id)}</strong> • <strong>${escapeHtml(w.amount)} ★</strong>${tag}</div><div class="actions-row" style="margin-top:8px;"><button class="btn btn-gold" type="button" onclick="decideWithdraw('${escapeHtml(w.id)}', 'approve')">Одобрить</button><button class="btn btn-outline" type="button" onclick="decideWithdraw('${escapeHtml(w.id)}', 'reject')">Отклонить</button></div></div>`;
+  }).join('') : '<div class="card-subtle" style="color:var(--text-muted);font-size:12px;">Нет заявок на модерации</div>';
 }
 function renderReferrals() {
   const list = document.getElementById('ref-list'); const rows = Array.isArray(state.referrals) ? state.referrals : [];
@@ -137,13 +144,25 @@ async function checkTask(taskId) {
     renderTasks(); renderBalanceAndProfile(); showToast(data.message || 'Статус обновлён');
   } catch (err) { showToast(`Ошибка проверки: ${err.message}`); }
 }
-
 function getWithdrawTierButtons() { return document.querySelectorAll('#withdraw-tiers button[data-tier]'); }
 function syncWithdrawTierSelection() {
   const selected = Number(state.selectedTier || 0);
-  getWithdrawTierButtons().forEach((btn) => { btn.classList.toggle('selected', Number(btn.dataset.tier) === selected); btn.style.background = ''; btn.style.color = ''; btn.style.fontWeight = ''; });
+  getWithdrawTierButtons().forEach((btn) => {
+    const isSelected = Number(btn.dataset.tier) === selected;
+    btn.classList.toggle('selected', isSelected);
+    btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+    btn.style.background = isSelected ? 'var(--gold, #F5C542)' : '';
+    btn.style.color = isSelected ? '#0B0F17' : '';
+    btn.style.fontWeight = isSelected ? '700' : '';
+  });
 }
-function selectWithdrawTier(tier) { const v = Number(tier); if (ALLOWED_TIERS.includes(v)) { state.selectedTier = v; syncWithdrawTierSelection(); } }
+function selectWithdrawTier(tier) {
+  const v = Number(tier);
+  if (v === NFT_MIN_TIER || ALLOWED_TIERS.includes(v) || state.giftTiers.includes(v)) {
+    state.selectedTier = v;
+    syncWithdrawTierSelection();
+  }
+}
 function wireWithdrawTierButtons() {
   getWithdrawTierButtons().forEach((btn) => {
     if (btn.dataset.wired === '1') return; btn.dataset.wired = '1'; let last = 0;
@@ -154,11 +173,36 @@ function openWithdrawSheet() { wireWithdrawTierButtons(); state.selectedTier = n
 function closeWithdrawSheet(e) { if (e && e.target !== e.currentTarget) return; state.selectedTier = null; syncWithdrawTierSelection(); document.getElementById('withdraw-backdrop')?.classList.remove('open'); }
 
 async function submitWithdraw() {
-  const amount = Number(state.selectedTier || 0);
-  if (!ALLOWED_TIERS.includes(amount)) { showToast('Выбери пакет: 15, 25, 50 или 100 ★'); return; }
-  if (Number(state.balance || 0) < amount) { showToast(`Недостаточно звёзд для вывода ${amount} ★`); return; }
+  const tier = Number(state.selectedTier || 0);
+  const currentBalance = Number(state.balance || 0);
+  const isNftAll = tier === NFT_MIN_TIER;
+
+  if (!isNftAll && !ALLOWED_TIERS.includes(tier)) {
+    showToast('Выбери пакет: 15, 25, 50, 100 или 500 ★ (NFT)');
+    return;
+  }
+  if (isNftAll && currentBalance < NFT_MIN_TIER) {
+    showToast(`Для NFT нужно минимум ${NFT_MIN_TIER} ★ на балансе`);
+    return;
+  }
+  if (!isNftAll && currentBalance < tier) {
+    showToast(`Недостаточно звёзд для вывода ${tier} ★`);
+    return;
+  }
+
+  const amountToSend = isNftAll ? currentBalance : tier;
   try {
-    const data = await apiRequest('/withdraw', { method: 'POST', body: JSON.stringify({ amount, idempotency_key: `${tgUserId || 'anon'}-${amount}-${Date.now()}`, init_data: tg?.initData || '', user_id: tgUserId || null, username: tgUsername || null }) });
+    const data = await apiRequest('/withdraw', {
+      method: 'POST',
+      body: JSON.stringify({
+        amount: amountToSend,
+        mode: isNftAll ? 'nft_all' : 'tier',
+        idempotency_key: `${tgUserId || 'anon'}-${amountToSend}-${Date.now()}`,
+        init_data: tg?.initData || '',
+        user_id: tgUserId || null,
+        username: tgUsername || null,
+      }),
+    });
     state.balance = Number(data.balance ?? state.balance); state.hold = Number(data.hold ?? state.hold);
     if (data.request) state.withdrawals = [data.request, ...(state.withdrawals || [])];
     renderBalanceAndProfile(); closeWithdrawSheet(); showToast(data.message || 'Заявка отправлена на проверку админу');
