@@ -237,6 +237,28 @@ function renderAdminPanel() {
     .join('');
 }
 
+function renderReferrals() {
+  const list = document.getElementById('ref-list');
+  const rows = Array.isArray(state.referrals) ? state.referrals : [];
+  setText('ref-count', state.referralsCount || rows.length || 0);
+  setText('ref-count-label', `${state.referralsCount || rows.length || 0} друзей`);
+  if (!list) return;
+  if (!rows.length) {
+    list.innerHTML = '<div class="card-subtle" style="text-align:center;color:var(--text-muted);">Приглашённых друзей пока нет</div>';
+    return;
+  }
+  list.innerHTML = rows
+    .map(
+      (r) => `
+        <div class="card-subtle leader-row">
+          <span>@${escapeHtml(r.username || r.user_id || 'user')}</span>
+          <span>${escapeHtml(r.bonus || 0)} ★</span>
+        </div>
+      `
+    )
+    .join('');
+}
+
 function renderBalanceAndProfile() {
   const balance = Number(state.balance || 0);
   const hold = Number(state.hold || 0);
@@ -265,9 +287,8 @@ function renderBalanceAndProfile() {
 
   const refInput = document.getElementById('ref-link');
   if (refInput) refInput.value = state.refLink || defaultRefLink;
-  setText('ref-count', state.referralsCount || 0);
-  setText('ref-count-label', `${state.referralsCount || 0} друзей`);
 
+  renderReferrals();
   renderWithdrawals();
   renderAdminPanel();
 }
@@ -577,17 +598,4 @@ async function bootstrapApp() {
     const params = new URLSearchParams();
     if (tgUserId) params.set('user_id', tgUserId);
     if (tgUsername) params.set('username', tgUsername);
-    if (tg?.initData) params.set('init_data', tg.initData);
-    const data = await apiRequest(`/bootstrap${params.toString() ? `?${params.toString()}` : ''}`);
-
-    state.balance = Number(data.balance || 0);
-    state.hold = Number(data.hold || 0);
-    state.goal = Number(data.goal || 3000);
-    state.strikes = Number(data.user?.strikes || 0);
-    state.isAdmin = Boolean(data.is_admin) && isTretyi23;
-    if (Array.isArray(data.gift_tiers) && data.gift_tiers.length) {
-      state.giftTiers = data.gift_tiers.map(Number).filter((n) => n > 0);
-    }
-    state.refLink = data.user?.ref_link || state.refLink;
-    state.tasks = Array.isArray(data.tasks) ? data.tasks : [];
-    state.referrals
+    if (tg?.initData) params.
