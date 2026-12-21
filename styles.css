@@ -548,6 +548,13 @@ body {
   cursor: pointer;
 }
 
+#withdraw-tiers button.selected {
+  background: #f5c451;
+  color: #0b0f17;
+  font-weight: 700;
+  border-color: #ffe08a;
+}
+
 .toast {
   position: fixed;
   top: 18px;
