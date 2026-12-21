@@ -31,29 +31,52 @@ const tgUsername = normalizeUsername(tgUser?.username);
 const isTretyi23 = tgUsername === ADMIN_USERNAME;
 const defaultRefLink = tgUserId ? `https://t.me/${BOT_USERNAME}?start=ref_${encodeURIComponent(tgUserId)}` : `https://t.me/${BOT_USERNAME}`;
 
+function setWinterTheme(enabled) {
+  const root = document.documentElement;
+  const existing = document.getElementById('winter-snow');
+  if (!enabled) {
+    delete root.dataset.theme;
+    existing?.remove();
+    if (tg) { try { tg.setHeaderColor?.('#0B0F17'); tg.setBackgroundColor?.('#0B0F17'); } catch (_) {} }
+    return;
+  }
+  root.dataset.theme = 'winter';
+  if (tg) { try { tg.setHeaderColor?.('#09111E'); tg.setBackgroundColor?.('#09111E'); } catch (_) {} }
+  if (existing) return;
+  const layer = document.createElement('div');
+  layer.id = 'winter-snow'; layer.className = 'snow-layer';
+  const count = 18;
+  for (let i = 0; i < count; i++) {
+    const dot = document.createElement('span');
+    dot.className = 'snowflake';
+    const size = 2 + (i % 3);
+    dot.style.width = `${size}px`; dot.style.height = `${size}px`;
+    dot.style.left = `${(i * 100) / count}%`;
+    dot.style.opacity = String(0.35 + (i % 4) * 0.15);
+    dot.style.animationDuration = `${11 + (i % 6) * 2.5}s`;
+    dot.style.animationDelay = `-${(i % 7) * 1.8}s`;
+    layer.appendChild(dot);
+  }
+  document.body.appendChild(layer);
+}
+
 const state = {
   tab: 'tasks', taskFilter: 'all', leaderPeriod: 'all', balance: 0, hold: 0, holdReleaseAt: null, goal: 3000, strikes: 0,
   isAdmin: false, selectedTier: null, giftTiers: ALLOWED_TIERS, refLink: defaultRefLink,
   tasks: [], referrals: [], referralsCount: 0, withdrawals: [], adminWithdrawals: [], leaders: { all: [], week: [] },
 };
-
-let _withdrawInFlight = false;
-let _decideInFlight = false;
+let _withdrawInFlight = false, _decideInFlight = false;
 
 function formatHoldRemaining(releaseAt) {
   if (!releaseAt) return '';
   const diffSec = Math.max(0, Math.floor(Number(releaseAt) - Date.now() / 1000));
   if (diffSec <= 0) return 'скоро разблокируется';
-  const hours = Math.floor(diffSec / 3600);
-  const mins = Math.floor((diffSec % 3600) / 60);
+  const hours = Math.floor(diffSec / 3600), mins = Math.floor((diffSec % 3600) / 60);
   return hours > 0 ? `через ~${hours}ч ${mins}м` : `через ~${mins}м`;
 }
-
 function openUrl(url) {
   const target = url || CHANNEL_URL;
-  if (tg && typeof tg.openTelegramLink === 'function' && /^https?:\/\/t\.me\//i.test(target)) {
-    try { tg.openTelegramLink(target); return; } catch (_) {}
-  }
+  if (tg && typeof tg.openTelegramLink === 'function' && /^https?:\/\/t\.me\//i.test(target)) { try { tg.openTelegramLink(target); return; } catch (_) {} }
   try { window.open(target, '_blank', 'noopener,noreferrer'); } catch (_) { window.location.href = target; }
 }
 function openTelegramTarget(username, fallbackUrl) {
@@ -73,7 +96,6 @@ async function apiRequest(path, options = {}) {
   if (!res.ok) { let detail = `HTTP ${res.status}`; try { const b = await res.json(); detail = b?.detail || b?.message || detail; } catch (_) {} throw new Error(detail); }
   return res.json();
 }
-
 function switchTab(tabName, btnEl) {
   state.tab = tabName;
   document.querySelectorAll('.screen').forEach((el) => el.classList.remove('active'));
@@ -111,8 +133,7 @@ function renderReferrals() {
 }
 function renderBalanceAndProfile() {
   const balance = Number(state.balance || 0), hold = Number(state.hold || 0), total = balance + hold, goal = Number(state.goal || 3000);
-  const doneCount = state.tasks.filter((t) => t.status === 'done').length;
-  const rem = formatHoldRemaining(state.holdReleaseAt);
+  const doneCount = state.tasks.filter((t) => t.status === 'done').length, rem = formatHoldRemaining(state.holdReleaseAt);
   setText('balance-val', balance);
   setText('hold-val', hold > 0 && rem ? `${hold} (${rem})` : hold);
   setText('sheet-balance', hold > 0 && rem ? `${balance} ★ • холд ${hold} ★ (${rem})` : `${balance} ★`);
@@ -160,26 +181,16 @@ async function checkTask(taskId) {
     renderTasks(); renderBalanceAndProfile(); showToast(data.message || 'Статус обновлён');
   } catch (err) { showToast(`Ошибка проверки: ${err.message}`); }
 }
-
 function getWithdrawTierButtons() { return document.querySelectorAll('#withdraw-tiers button[data-tier]'); }
 function syncWithdrawTierSelection() {
   const selected = Number(state.selectedTier || 0);
   getWithdrawTierButtons().forEach((btn) => {
     const isSelected = Number(btn.dataset.tier) === selected;
-    btn.classList.toggle('selected', isSelected);
-    btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-    btn.style.background = isSelected ? 'var(--gold, #F5C542)' : '';
-    btn.style.color = isSelected ? '#0B0F17' : '';
-    btn.style.fontWeight = isSelected ? '700' : '';
+    btn.classList.toggle('selected', isSelected); btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+    btn.style.background = isSelected ? 'var(--gold, #F5C542)' : ''; btn.style.color = isSelected ? '#0B0F17' : ''; btn.style.fontWeight = isSelected ? '700' : '';
   });
 }
-function selectWithdrawTier(tier) {
-  const v = Number(tier);
-  if (v === NFT_MIN_TIER || ALLOWED_TIERS.includes(v) || state.giftTiers.includes(v)) {
-    state.selectedTier = v;
-    syncWithdrawTierSelection();
-  }
-}
+function selectWithdrawTier(tier) { const v = Number(tier); if (v === NFT_MIN_TIER || ALLOWED_TIERS.includes(v) || state.giftTiers.includes(v)) { state.selectedTier = v; syncWithdrawTierSelection(); } }
 function wireWithdrawTierButtons() {
   getWithdrawTierButtons().forEach((btn) => {
     if (btn.dataset.wired === '1') return; btn.dataset.wired = '1'; let last = 0;
@@ -191,58 +202,30 @@ function closeWithdrawSheet(e) { if (e && e.target !== e.currentTarget) return; 
 
 async function submitWithdraw() {
   if (_withdrawInFlight) return;
-  const tier = Number(state.selectedTier || 0);
-  const currentBalance = Number(state.balance || 0);
-  const isNftAll = tier === NFT_MIN_TIER;
-
-  if (!isNftAll && !ALLOWED_TIERS.includes(tier)) {
-    showToast('Выбери пакет: 15, 25, 50, 100 или 500 ★ (NFT)');
-    return;
-  }
-  if (isNftAll && currentBalance < NFT_MIN_TIER) {
-    showToast(`Для NFT нужно минимум ${NFT_MIN_TIER} ★ на доступном балансе`);
-    return;
-  }
-  if (!isNftAll && currentBalance < tier) {
-    showToast(`Недостаточно доступных звёзд для вывода ${tier} ★`);
-    return;
-  }
-
+  const tier = Number(state.selectedTier || 0), currentBalance = Number(state.balance || 0), isNftAll = tier === NFT_MIN_TIER;
+  if (!isNftAll && !ALLOWED_TIERS.includes(tier)) { showToast('Выбери пакет: 15, 25, 50, 100 или 500 ★ (NFT)'); return; }
+  if (isNftAll && currentBalance < NFT_MIN_TIER) { showToast(`Для NFT нужно минимум ${NFT_MIN_TIER} ★ на доступном балансе`); return; }
+  if (!isNftAll && currentBalance < tier) { showToast(`Недостаточно доступных звёзд для вывода ${tier} ★`); return; }
   _withdrawInFlight = true;
-  const confirmBtn = document.querySelector('#withdraw-backdrop .btn-gold');
-  const prevText = confirmBtn?.textContent;
+  const confirmBtn = document.querySelector('#withdraw-backdrop .btn-gold'), prevText = confirmBtn?.textContent;
   if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = 'Отправка...'; }
-
   const amountToSend = isNftAll ? currentBalance : tier;
   try {
     const data = await apiRequest('/withdraw', {
       method: 'POST',
-      body: JSON.stringify({
-        amount: amountToSend,
-        mode: isNftAll ? 'nft_all' : 'tier',
-        idempotency_key: `${tgUserId || 'anon'}-${amountToSend}-${Date.now()}`,
-        init_data: tg?.initData || '',
-        user_id: tgUserId || null,
-        username: tgUsername || null,
-      }),
+      body: JSON.stringify({ amount: amountToSend, mode: isNftAll ? 'nft_all' : 'tier', idempotency_key: `${tgUserId || 'anon'}-${amountToSend}-${Date.now()}`, init_data: tg?.initData || '', user_id: tgUserId || null, username: tgUsername || null }),
     });
-    state.balance = Number(data.balance ?? state.balance);
-    state.hold = Number(data.hold ?? state.hold);
+    state.balance = Number(data.balance ?? state.balance); state.hold = Number(data.hold ?? state.hold);
     if ('hold_release_at' in data) state.holdReleaseAt = data.hold_release_at;
     if (data.request) state.withdrawals = [data.request, ...(state.withdrawals || [])];
     renderBalanceAndProfile(); closeWithdrawSheet(); showToast(data.message || 'Заявка отправлена на проверку админу');
     if (state.isAdmin && isTretyi23) loadAdminWithdrawals();
-  } catch (err) {
-    showToast(`Ошибка вывода: ${err.message}`);
-  } finally {
-    _withdrawInFlight = false;
-    if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = prevText || 'Подтвердить'; }
-  }
+  } catch (err) { showToast(`Ошибка вывода: ${err.message}`); }
+  finally { _withdrawInFlight = false; if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = prevText || 'Подтвердить'; } }
 }
 async function adminSetBalance() {
   if (!state.isAdmin || !isTretyi23) return;
-  const targetUser = (document.getElementById('admin-target-user')?.value || tgUserId || '').trim();
-  const balance = Number(document.getElementById('admin-balance-value')?.value);
+  const targetUser = (document.getElementById('admin-target-user')?.value || tgUserId || '').trim(), balance = Number(document.getElementById('admin-balance-value')?.value);
   if (!targetUser || !Number.isFinite(balance) || balance < 0) { showToast('Укажи ID/username и баланс ≥ 0'); return; }
   try {
     const data = await apiRequest('/admin/set-balance', { method: 'POST', body: JSON.stringify({ target: targetUser, balance: Math.floor(balance), init_data: tg?.initData || '' }) });
@@ -265,11 +248,8 @@ async function decideWithdraw(requestId, action) {
     const data = await apiRequest(`/admin/withdrawals/${encodeURIComponent(requestId)}/decide`, { method: 'POST', body: JSON.stringify({ action, init_data: tg?.initData || '' }) });
     showToast(data.message || (action === 'approve' ? 'Заявка одобрена' : 'Заявка отклонена'));
     await Promise.all([loadAdminWithdrawals(), bootstrapApp()]);
-  } catch (err) {
-    showToast(`Ошибка модерации: ${err.message}`);
-  } finally {
-    _decideInFlight = false;
-  }
+  } catch (err) { showToast(`Ошибка модерации: ${err.message}`); }
+  finally { _decideInFlight = false; }
 }
 document.addEventListener('click', (e) => { const b = document.getElementById('withdraw-backdrop'); if (b && b.classList.contains('open') && e.target === b) closeWithdrawSheet(e); });
 
@@ -292,18 +272,15 @@ async function loadLeaders(period = 'all') {
   try { const data = await apiRequest(`/leaders?period=${encodeURIComponent(period)}`); state.leaders[period] = Array.isArray(data.rows) ? data.rows : []; } catch (_) { state.leaders[period] = []; }
   renderLeaders();
 }
-
 async function bootstrapApp() {
   syncChannelBannerVisibility(); wireWithdrawTierButtons(); syncWithdrawTierSelection(); renderTasks(); renderLeaders(); renderBalanceAndProfile();
   try {
     const params = new URLSearchParams();
     if (tgUserId) params.set('user_id', tgUserId); if (tgUsername) params.set('username', tgUsername); if (tg?.initData) params.set('init_data', tg.initData);
     const data = await apiRequest(`/bootstrap${params.toString() ? `?${params.toString()}` : ''}`);
-    state.balance = Number(data.balance || 0);
-    state.hold = Number(data.hold || 0);
-    state.holdReleaseAt = data.hold_release_at || null;
-    state.goal = Number(data.goal || 3000);
-    state.strikes = Number(data.user?.strikes || 0); state.isAdmin = Boolean(data.is_admin) && isTretyi23;
+    setWinterTheme(data.theme === 'winter');
+    state.balance = Number(data.balance || 0); state.hold = Number(data.hold || 0); state.holdReleaseAt = data.hold_release_at || null;
+    state.goal = Number(data.goal || 3000); state.strikes = Number(data.user?.strikes || 0); state.isAdmin = Boolean(data.is_admin) && isTretyi23;
     if (Array.isArray(data.gift_tiers) && data.gift_tiers.length) state.giftTiers = data.gift_tiers.map(Number).filter((n) => n > 0);
     state.refLink = data.user?.ref_link || state.refLink; state.tasks = Array.isArray(data.tasks) ? data.tasks : [];
     state.referrals = Array.isArray(data.referrals) ? data.referrals : []; state.referralsCount = Number(data.referrals_count ?? state.referrals.length ?? 0);
@@ -313,5 +290,4 @@ async function bootstrapApp() {
   renderBalanceAndProfile(); renderTasks(); renderLeaders();
   if (state.isAdmin && isTretyi23) loadAdminWithdrawals();
 }
-
 bootstrapApp();
