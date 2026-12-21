@@ -37,6 +37,9 @@ const state = {
   tasks: [], referrals: [], referralsCount: 0, withdrawals: [], adminWithdrawals: [], leaders: { all: [], week: [] },
 };
 
+let _withdrawInFlight = false;
+let _decideInFlight = false;
+
 function openUrl(url) {
   const target = url || CHANNEL_URL;
   if (tg && typeof tg.openTelegramLink === 'function' && /^https?:\/\/t\.me\//i.test(target)) {
@@ -144,6 +147,7 @@ async function checkTask(taskId) {
     renderTasks(); renderBalanceAndProfile(); showToast(data.message || 'Статус обновлён');
   } catch (err) { showToast(`Ошибка проверки: ${err.message}`); }
 }
+
 function getWithdrawTierButtons() { return document.querySelectorAll('#withdraw-tiers button[data-tier]'); }
 function syncWithdrawTierSelection() {
   const selected = Number(state.selectedTier || 0);
@@ -173,6 +177,7 @@ function openWithdrawSheet() { wireWithdrawTierButtons(); state.selectedTier = n
 function closeWithdrawSheet(e) { if (e && e.target !== e.currentTarget) return; state.selectedTier = null; syncWithdrawTierSelection(); document.getElementById('withdraw-backdrop')?.classList.remove('open'); }
 
 async function submitWithdraw() {
+  if (_withdrawInFlight) return;
   const tier = Number(state.selectedTier || 0);
   const currentBalance = Number(state.balance || 0);
   const isNftAll = tier === NFT_MIN_TIER;
@@ -189,6 +194,11 @@ async function submitWithdraw() {
     showToast(`Недостаточно звёзд для вывода ${tier} ★`);
     return;
   }
+
+  _withdrawInFlight = true;
+  const confirmBtn = document.querySelector('#withdraw-backdrop .btn-gold');
+  const prevText = confirmBtn?.textContent;
+  if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = 'Отправка...'; }
 
   const amountToSend = isNftAll ? currentBalance : tier;
   try {
@@ -207,7 +217,12 @@ async function submitWithdraw() {
     if (data.request) state.withdrawals = [data.request, ...(state.withdrawals || [])];
     renderBalanceAndProfile(); closeWithdrawSheet(); showToast(data.message || 'Заявка отправлена на проверку админу');
     if (state.isAdmin && isTretyi23) loadAdminWithdrawals();
-  } catch (err) { showToast(`Ошибка вывода: ${err.message}`); }
+  } catch (err) {
+    showToast(`Ошибка вывода: ${err.message}`);
+  } finally {
+    _withdrawInFlight = false;
+    if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = prevText || 'Подтвердить'; }
+  }
 }
 async function adminSetBalance() {
   if (!state.isAdmin || !isTretyi23) return;
@@ -229,12 +244,17 @@ async function loadAdminWithdrawals() {
   } catch (_) { state.isAdmin = false; renderAdminPanel(); }
 }
 async function decideWithdraw(requestId, action) {
-  if (!state.isAdmin || !isTretyi23) return;
+  if (!state.isAdmin || !isTretyi23 || _decideInFlight) return;
+  _decideInFlight = true;
   try {
     const data = await apiRequest(`/admin/withdrawals/${encodeURIComponent(requestId)}/decide`, { method: 'POST', body: JSON.stringify({ action, init_data: tg?.initData || '' }) });
     showToast(data.message || (action === 'approve' ? 'Заявка одобрена' : 'Заявка отклонена'));
     await Promise.all([loadAdminWithdrawals(), bootstrapApp()]);
-  } catch (err) { showToast(`Ошибка модерации: ${err.message}`); }
+  } catch (err) {
+    showToast(`Ошибка модерации: ${err.message}`);
+  } finally {
+    _decideInFlight = false;
+  }
 }
 document.addEventListener('click', (e) => { const b = document.getElementById('withdraw-backdrop'); if (b && b.classList.contains('open') && e.target === b) closeWithdrawSheet(e); });
 
