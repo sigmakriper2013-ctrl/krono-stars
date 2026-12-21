@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Krono Stars</title>
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     .channel-badge-icon {
@@ -117,6 +117,22 @@
         </div>
       </div>
 
+      <div class="card">
+        <div class="section-title" style="margin-bottom:8px;">Заявки на вывод</div>
+        <div id="withdrawals-list" class="stack"></div>
+      </div>
+
+      <div id="admin-panel" class="card" style="display:none;">
+        <div class="section-title" style="color:var(--gold);">Админ-панель (@Tretyi23)</div>
+        <div style="display:grid;gap:8px;margin-top:10px;">
+          <input id="admin-target-user" class="ref-input" type="text" placeholder="user_id или username (пусто = ты)" />
+          <input id="admin-balance-value" class="ref-input" type="number" min="0" placeholder="Новый баланс звёзд" />
+          <button class="btn btn-gold" type="button" onclick="adminSetBalance()">Выдать баланс</button>
+        </div>
+        <div class="section-title" style="font-size:14px;margin-top:14px;">Ожидают одобрения</div>
+        <div id="admin-withdrawals-list"></div>
+      </div>
+
       <div class="card menu-list">
         <div class="menu-item" onclick="openChannel()"><span>📢 Наш канал</span><span style="color:var(--text-muted);">›</span></div>
         <div class="menu-item" onclick="openSupport()"><span>❓ Поддержка &amp; FAQ</span><span style="color:var(--text-muted);">›</span></div>
@@ -141,7 +157,6 @@
         <button type="button" data-tier="50">50 ★</button>
         <button type="button" data-tier="100">100 ★</button>
       </div>
-
       <div class="actions-row" style="margin-top:12px;">
         <button class="btn btn-gold" type="button" onclick="submitWithdraw()">Подтвердить</button>
         <button class="btn btn-outline" type="button" onclick="closeWithdrawSheet()">Отмена</button>
@@ -150,6 +165,6 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
