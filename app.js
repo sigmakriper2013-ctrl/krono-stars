@@ -7,6 +7,38 @@ const CHANNEL_DISMISSED_KEY = 'krono_channel_dismissed_v1';
 const ALLOWED_TIERS = [15, 25, 50, 100];
 const ADMIN_USERNAME = 'tretyi23';
 
+function setText(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = String(value ?? '');
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function showToast(message) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = String(message ?? '');
+  el.classList.add('show');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+window.addEventListener('error', (event) => {
+  showToast(`JS: ${event.message || 'ошибка скрипта'}`);
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+  const reason = event.reason?.message || event.reason || 'ошибка запроса';
+  showToast(`Promise: ${reason}`);
+});
+
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 if (tg) {
   try {
@@ -48,29 +80,6 @@ const state = {
   adminWithdrawals: [],
   leaders: { all: [], week: [] },
 };
-
-function setText(id, value) {
-  const el = document.getElementById(id);
-  if (el) el.textContent = String(value ?? '');
-}
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function showToast(message) {
-  const el = document.getElementById('toast');
-  if (!el) return;
-  el.textContent = message;
-  el.classList.add('show');
-  clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => el.classList.remove('show'), 2600);
-}
 
 function openUrl(url) {
   const target = url || CHANNEL_URL;
@@ -588,14 +597,4 @@ async function loadLeaders(period = 'all') {
 
 async function bootstrapApp() {
   syncChannelBannerVisibility();
-  wireWithdrawTierButtons();
-  syncWithdrawTierSelection();
-  renderTasks();
-  renderLeaders();
-  renderBalanceAndProfile();
-
-  try {
-    const params = new URLSearchParams();
-    if (tgUserId) params.set('user_id', tgUserId);
-    if (tgUsername) params.set('username', tgUsername);
-    if (tg?.initData) params.
+  wireWithdrawT
