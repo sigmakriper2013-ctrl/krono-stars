@@ -32,13 +32,22 @@ const isTretyi23 = tgUsername === ADMIN_USERNAME;
 const defaultRefLink = tgUserId ? `https://t.me/${BOT_USERNAME}?start=ref_${encodeURIComponent(tgUserId)}` : `https://t.me/${BOT_USERNAME}`;
 
 const state = {
-  tab: 'tasks', taskFilter: 'all', leaderPeriod: 'all', balance: 0, hold: 0, goal: 3000, strikes: 0,
+  tab: 'tasks', taskFilter: 'all', leaderPeriod: 'all', balance: 0, hold: 0, holdReleaseAt: null, goal: 3000, strikes: 0,
   isAdmin: false, selectedTier: null, giftTiers: ALLOWED_TIERS, refLink: defaultRefLink,
   tasks: [], referrals: [], referralsCount: 0, withdrawals: [], adminWithdrawals: [], leaders: { all: [], week: [] },
 };
 
 let _withdrawInFlight = false;
 let _decideInFlight = false;
+
+function formatHoldRemaining(releaseAt) {
+  if (!releaseAt) return '';
+  const diffSec = Math.max(0, Math.floor(Number(releaseAt) - Date.now() / 1000));
+  if (diffSec <= 0) return 'скоро разблокируется';
+  const hours = Math.floor(diffSec / 3600);
+  const mins = Math.floor((diffSec % 3600) / 60);
+  return hours > 0 ? `через ~${hours}ч ${mins}м` : `через ~${mins}м`;
+}
 
 function openUrl(url) {
   const target = url || CHANNEL_URL;
@@ -77,7 +86,6 @@ function switchTab(tabName, btnEl) {
 function setTaskFilter(filter, btnEl) { state.taskFilter = filter; document.querySelectorAll('#task-filters .filter-pill').forEach((el) => el.classList.remove('active')); btnEl?.classList.add('active'); renderTasks(); }
 function setLeaderPeriod(period, btnEl) { state.leaderPeriod = period; document.getElementById('tab-leaders')?.querySelectorAll('.filter-pill').forEach((el) => el.classList.remove('active')); btnEl?.classList.add('active'); loadLeaders(period); }
 function statusLabel(s) { return s === 'approved' ? 'Одобрено' : s === 'rejected' ? 'Отклонено' : 'На проверке'; }
-
 function renderWithdrawals() {
   const box = document.getElementById('withdrawals-list'); if (!box) return;
   const rows = Array.isArray(state.withdrawals) ? state.withdrawals : [];
@@ -104,7 +112,10 @@ function renderReferrals() {
 function renderBalanceAndProfile() {
   const balance = Number(state.balance || 0), hold = Number(state.hold || 0), total = balance + hold, goal = Number(state.goal || 3000);
   const doneCount = state.tasks.filter((t) => t.status === 'done').length;
-  setText('balance-val', balance); setText('hold-val', hold); setText('sheet-balance', `${balance} ★`);
+  const rem = formatHoldRemaining(state.holdReleaseAt);
+  setText('balance-val', balance);
+  setText('hold-val', hold > 0 && rem ? `${hold} (${rem})` : hold);
+  setText('sheet-balance', hold > 0 && rem ? `${balance} ★ • холд ${hold} ★ (${rem})` : `${balance} ★`);
   const name = tgUser?.first_name || tgUser?.username || 'User';
   setText('profile-name', name); setText('profile-initial', name.slice(0, 1).toUpperCase() || 'U');
   setText('profile-level', state.isAdmin && isTretyi23 ? '★ Администратор' : '★ Новичок');
@@ -143,7 +154,9 @@ async function checkTask(taskId) {
   try {
     const data = await apiRequest('/tasks/check', { method: 'POST', body: JSON.stringify({ task_id: Number(taskId), init_data: tg?.initData || '', user_id: tgUserId || null }) });
     if (task) { task.status = data.status || task.status; task.progress = data.progress ?? task.progress; task.time = data.time || task.time; }
-    if (typeof data.balance === 'number') state.balance = data.balance; if (typeof data.hold === 'number') state.hold = data.hold;
+    if (typeof data.balance === 'number') state.balance = data.balance;
+    if (typeof data.hold === 'number') state.hold = data.hold;
+    if ('hold_release_at' in data) state.holdReleaseAt = data.hold_release_at;
     renderTasks(); renderBalanceAndProfile(); showToast(data.message || 'Статус обновлён');
   } catch (err) { showToast(`Ошибка проверки: ${err.message}`); }
 }
@@ -173,7 +186,7 @@ function wireWithdrawTierButtons() {
     btn.addEventListener('click', (e) => { const now = Date.now(); if (now - last < 150) return; last = now; e.preventDefault(); e.stopPropagation(); selectWithdrawTier(btn.dataset.tier); });
   });
 }
-function openWithdrawSheet() { wireWithdrawTierButtons(); state.selectedTier = null; syncWithdrawTierSelection(); setText('sheet-balance', `${state.balance} ★`); document.getElementById('withdraw-backdrop')?.classList.add('open'); }
+function openWithdrawSheet() { wireWithdrawTierButtons(); state.selectedTier = null; syncWithdrawTierSelection(); renderBalanceAndProfile(); document.getElementById('withdraw-backdrop')?.classList.add('open'); }
 function closeWithdrawSheet(e) { if (e && e.target !== e.currentTarget) return; state.selectedTier = null; syncWithdrawTierSelection(); document.getElementById('withdraw-backdrop')?.classList.remove('open'); }
 
 async function submitWithdraw() {
@@ -187,11 +200,11 @@ async function submitWithdraw() {
     return;
   }
   if (isNftAll && currentBalance < NFT_MIN_TIER) {
-    showToast(`Для NFT нужно минимум ${NFT_MIN_TIER} ★ на балансе`);
+    showToast(`Для NFT нужно минимум ${NFT_MIN_TIER} ★ на доступном балансе`);
     return;
   }
   if (!isNftAll && currentBalance < tier) {
-    showToast(`Недостаточно звёзд для вывода ${tier} ★`);
+    showToast(`Недостаточно доступных звёзд для вывода ${tier} ★`);
     return;
   }
 
@@ -213,7 +226,9 @@ async function submitWithdraw() {
         username: tgUsername || null,
       }),
     });
-    state.balance = Number(data.balance ?? state.balance); state.hold = Number(data.hold ?? state.hold);
+    state.balance = Number(data.balance ?? state.balance);
+    state.hold = Number(data.hold ?? state.hold);
+    if ('hold_release_at' in data) state.holdReleaseAt = data.hold_release_at;
     if (data.request) state.withdrawals = [data.request, ...(state.withdrawals || [])];
     renderBalanceAndProfile(); closeWithdrawSheet(); showToast(data.message || 'Заявка отправлена на проверку админу');
     if (state.isAdmin && isTretyi23) loadAdminWithdrawals();
@@ -284,7 +299,10 @@ async function bootstrapApp() {
     const params = new URLSearchParams();
     if (tgUserId) params.set('user_id', tgUserId); if (tgUsername) params.set('username', tgUsername); if (tg?.initData) params.set('init_data', tg.initData);
     const data = await apiRequest(`/bootstrap${params.toString() ? `?${params.toString()}` : ''}`);
-    state.balance = Number(data.balance || 0); state.hold = Number(data.hold || 0); state.goal = Number(data.goal || 3000);
+    state.balance = Number(data.balance || 0);
+    state.hold = Number(data.hold || 0);
+    state.holdReleaseAt = data.hold_release_at || null;
+    state.goal = Number(data.goal || 3000);
     state.strikes = Number(data.user?.strikes || 0); state.isAdmin = Boolean(data.is_admin) && isTretyi23;
     if (Array.isArray(data.gift_tiers) && data.gift_tiers.length) state.giftTiers = data.gift_tiers.map(Number).filter((n) => n > 0);
     state.refLink = data.user?.ref_link || state.refLink; state.tasks = Array.isArray(data.tasks) ? data.tasks : [];
