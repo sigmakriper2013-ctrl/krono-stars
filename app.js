@@ -38,6 +38,11 @@ const state = {
   leaders: { all: [], week: [] },
 };
 
+function setText(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = String(value ?? '');
+}
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -153,27 +158,29 @@ function renderBalanceAndProfile() {
   const goal = Number(state.goal || 3000);
   const doneCount = state.tasks.filter((t) => t.status === 'done').length;
 
-  document.getElementById('balance-val').textContent = String(balance);
-  document.getElementById('hold-val').textContent = String(hold);
-  document.getElementById('sheet-balance').textContent = `${balance} ★`;
+  setText('balance-val', balance);
+  setText('hold-val', hold);
+  setText('sheet-balance', `${balance} ★`);
 
   const user = tg?.initDataUnsafe?.user;
   const name = user?.first_name || user?.username || 'User';
-  document.getElementById('profile-name').textContent = name;
-  document.getElementById('profile-initial').textContent = name.slice(0, 1).toUpperCase() || 'U';
+  setText('profile-name', name);
+  setText('profile-initial', name.slice(0, 1).toUpperCase() || 'U');
 
   const pct = Math.min(100, Math.round((total / Math.max(1, goal)) * 100));
-  document.getElementById('level-progress-text').textContent = `${total.toLocaleString('ru-RU')} / ${goal.toLocaleString('ru-RU')} ★`;
-  document.getElementById('level-progress-bar').style.width = `${pct}%`;
-  document.getElementById('profile-hold').textContent = `${hold} ★`;
-  document.getElementById('profile-total').textContent = `${total} ★`;
-  document.getElementById('profile-done').textContent = `${doneCount} заданий`;
-  document.getElementById('profile-strikes').textContent = `${Number(state.strikes || 0)} / 3`;
+  setText('level-progress-text', `${total.toLocaleString('ru-RU')} / ${goal.toLocaleString('ru-RU')} ★`);
+  const progressBar = document.getElementById('level-progress-bar');
+  if (progressBar) progressBar.style.width = `${pct}%`;
+
+  setText('profile-hold', `${hold} ★`);
+  setText('profile-total', `${total} ★`);
+  setText('profile-done', `${doneCount} заданий`);
+  setText('profile-strikes', `${Number(state.strikes || 0)} / 3`);
 
   const refInput = document.getElementById('ref-link');
   if (refInput) refInput.value = state.refLink || defaultRefLink;
-  document.getElementById('ref-count').textContent = String(state.referralsCount || 0);
-  document.getElementById('ref-count-label').textContent = `${state.referralsCount || 0} друзей`;
+  setText('ref-count', state.referralsCount || 0);
+  setText('ref-count-label', `${state.referralsCount || 0} друзей`);
 }
 
 function renderTasks() {
@@ -199,7 +206,7 @@ function renderTasks() {
       const rewardBadge =
         rewardValue > 0
           ? `<div class="reward-badge">+${escapeHtml(rewardValue)} ★</div>`
-          : `<div class="reward-badge">Без награды</div>`;
+          : '<div class="reward-badge">Без награды</div>';
       const actionLabel =
         t.status === 'done'
           ? 'Открыто'
@@ -327,7 +334,7 @@ function openWithdrawSheet() {
     btn.style.color = '';
     btn.style.fontWeight = '';
   });
-  document.getElementById('sheet-balance').textContent = `${state.balance} ★`;
+  setText('sheet-balance', `${state.balance} ★`);
   document.getElementById('withdraw-backdrop')?.classList.add('open');
 }
 
