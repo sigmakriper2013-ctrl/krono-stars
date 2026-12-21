@@ -99,7 +99,6 @@ body {
   padding: 10px 12px;
 }
 
-/* Баланс */
 .balance-card {
   text-align: center;
   padding: 20px 16px 18px;
@@ -184,7 +183,6 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-/* Заголовки и фильтры */
 .section-head {
   display: flex;
   align-items: center;
@@ -239,7 +237,6 @@ body {
   gap: 10px;
 }
 
-/* Карточки заданий */
 .task-card {
   border-color: rgba(245, 196, 81, 0.24);
 }
@@ -289,7 +286,6 @@ body {
   padding: 4px 10px;
 }
 
-/* Рефералы */
 .ref-stats {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -322,7 +318,6 @@ body {
   outline: none;
 }
 
-/* Лидеры */
 .podium {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -373,7 +368,6 @@ body {
   border-color: rgba(245, 196, 81, 0.16);
 }
 
-/* Профиль */
 .profile-card {
   display: flex;
   align-items: center;
@@ -472,7 +466,6 @@ body {
   border-bottom: none;
 }
 
-/* Нижняя навигация */
 .bottom-nav {
   position: fixed;
   left: 12px;
@@ -509,7 +502,6 @@ body {
   background: rgba(245, 196, 81, 0.14);
 }
 
-/* Шторка вывода */
 .sheet-backdrop {
   position: fixed;
   inset: 0;
@@ -535,7 +527,17 @@ body {
   box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
 }
 
+#withdraw-tiers {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+
 #withdraw-tiers button {
+  position: relative;
+  z-index: 3;
+  pointer-events: auto;
+  touch-action: manipulation;
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.06);
   color: var(--text);
@@ -546,7 +548,6 @@ body {
   cursor: pointer;
 }
 
-/* Тост */
 .toast {
   position: fixed;
   top: 18px;
@@ -570,15 +571,3 @@ body {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
-#withdraw-tiers {
-  position: relative;
-  z-index: 2;
-  pointer-events: auto;
-}
-
-#withdraw-tiers button {
-  position: relative;
-  z-index: 3;
-  pointer-events: auto;
-  touch-action: manipulation;
-  
