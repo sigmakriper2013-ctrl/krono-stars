@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Krono Stars</title>
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     .channel-badge-icon {
@@ -131,15 +131,15 @@
     <button class="nav-btn" type="button" onclick="switchTab('profile', this)">Профиль</button>
   </nav>
 
-  <div id="withdraw-backdrop" class="sheet-backdrop" onclick="closeWithdrawSheet(event)">
-    <div class="sheet" onclick="event.stopPropagation()">
+  <div id="withdraw-backdrop" class="sheet-backdrop">
+    <div class="sheet">
       <div class="section-title">Вывод звёзд</div>
       <div class="section-meta" style="margin-top:4px;">Доступно: <span id="sheet-balance">0 ★</span></div>
       <div id="withdraw-tiers" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px;">
-        <button type="button" data-tier="15" onclick="selectWithdrawTier(15)">15 ★</button>
-        <button type="button" data-tier="25" onclick="selectWithdrawTier(25)">25 ★</button>
-        <button type="button" data-tier="50" onclick="selectWithdrawTier(50)">50 ★</button>
-        <button type="button" data-tier="100" onclick="selectWithdrawTier(100)">100 ★</button>
+        <button type="button" data-tier="15">15 ★</button>
+        <button type="button" data-tier="25">25 ★</button>
+        <button type="button" data-tier="50">50 ★</button>
+        <button type="button" data-tier="100">100 ★</button>
       </div>
 
       <div class="actions-row" style="margin-top:12px;">
@@ -150,6 +150,6 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
