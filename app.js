@@ -1,4 +1,5 @@
 const API_BASE = 'https://krono-stars-api.onrender.com';
+const BOT_USERNAME = 'KronoStarsBot';
 const CHANNEL_USERNAME = 'krono_stars_channel';
 const SUPPORT_USERNAME = 'Krono_Stars_support';
 const CHANNEL_URL = `https://t.me/${CHANNEL_USERNAME}`;
@@ -7,34 +8,27 @@ const CHANNEL_DISMISSED_KEY = 'krono_channel_dismissed_v1';
 const ALLOWED_TIERS = [15, 25, 50, 100];
 const ADMIN_USERNAME = 'tretyi23';
 
-function setText(id, value) {
-  const el = document.getElementById(id);
-  if (el) el.textContent = String(value ?? '');
-}
+function setText(id, value) { const el = document.getElementById(id); if (el) el.textContent = String(value ?? ''); }
 function escapeHtml(value) {
   return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 function showToast(message) {
   const el = document.getElementById('toast');
   if (!el) return;
-  el.textContent = String(message ?? '');
-  el.classList.add('show');
-  clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => el.classList.remove('show'), 2800);
+  el.textContent = String(message ?? ''); el.classList.add('show');
+  clearTimeout(showToast._timer); showToast._timer = setTimeout(() => el.classList.remove('show'), 2800);
 }
 window.addEventListener('error', (e) => showToast(`JS: ${e.message || 'ошибка скрипта'}`));
 window.addEventListener('unhandledrejection', (e) => showToast(`Promise: ${e.reason?.message || e.reason || 'ошибка запроса'}`));
 
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-if (tg) {
-  try { tg.ready(); tg.expand(); tg.setHeaderColor?.('#0B0F17'); tg.setBackgroundColor?.('#0B0F17'); } catch (_) {}
-}
+if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor?.('#0B0F17'); tg.setBackgroundColor?.('#0B0F17'); } catch (_) {} }
 function normalizeUsername(v) { return String(v ?? '').trim().replace(/^@+/, '').toLowerCase(); }
 const tgUser = tg?.initDataUnsafe?.user || null;
 const tgUserId = tgUser?.id ? String(tgUser.id) : '';
 const tgUsername = normalizeUsername(tgUser?.username);
 const isTretyi23 = tgUsername === ADMIN_USERNAME;
-const defaultRefLink = tgUserId ? `https://t.me/krono_stars_bot?start=ref_${encodeURIComponent(tgUserId)}` : 'https://t.me/krono_stars_bot';
+const defaultRefLink = tgUserId ? `https://t.me/${BOT_USERNAME}?start=ref_${encodeURIComponent(tgUserId)}` : `https://t.me/${BOT_USERNAME}`;
 
 const state = {
   tab: 'tasks', taskFilter: 'all', leaderPeriod: 'all', balance: 0, hold: 0, goal: 3000, strikes: 0,
@@ -51,33 +45,19 @@ function openUrl(url) {
 }
 function openTelegramTarget(username, fallbackUrl) {
   const tgScheme = `tg://resolve?domain=${encodeURIComponent(username)}`;
-  if (tg && typeof tg.openTelegramLink === 'function') {
-    try { tg.openTelegramLink(fallbackUrl); return; } catch (_) {}
-  }
+  if (tg && typeof tg.openTelegramLink === 'function') { try { tg.openTelegramLink(fallbackUrl); return; } catch (_) {} }
   try { window.location.href = tgScheme; setTimeout(() => window.open(fallbackUrl, '_blank', 'noopener,noreferrer'), 350); }
   catch (_) { window.open(fallbackUrl, '_blank', 'noopener,noreferrer'); }
 }
 function openChannel() { openTelegramTarget(CHANNEL_USERNAME, CHANNEL_URL); }
 function openTaskChannel(taskId) { const t = state.tasks.find((x) => Number(x.id) === Number(taskId)); openUrl(t?.url || CHANNEL_URL); }
 function openSupport() { openTelegramTarget(SUPPORT_USERNAME, SUPPORT_URL); }
-function dismissChannelBanner() {
-  const card = document.getElementById('channel-promo-card');
-  if (card) card.style.display = 'none';
-  try { localStorage.setItem(CHANNEL_DISMISSED_KEY, '1'); } catch (_) {}
-}
-function syncChannelBannerVisibility() {
-  const card = document.getElementById('channel-promo-card');
-  if (!card) return;
-  try { if (localStorage.getItem(CHANNEL_DISMISSED_KEY) === '1') card.style.display = 'none'; } catch (_) {}
-}
+function dismissChannelBanner() { const c = document.getElementById('channel-promo-card'); if (c) c.style.display = 'none'; try { localStorage.setItem(CHANNEL_DISMISSED_KEY, '1'); } catch (_) {} }
+function syncChannelBannerVisibility() { const c = document.getElementById('channel-promo-card'); if (!c) return; try { if (localStorage.getItem(CHANNEL_DISMISSED_KEY) === '1') c.style.display = 'none'; } catch (_) {} }
 
 async function apiRequest(path, options = {}) {
   const res = await fetch(`${API_BASE}${path}`, { headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }, ...options });
-  if (!res.ok) {
-    let detail = `HTTP ${res.status}`;
-    try { const b = await res.json(); detail = b?.detail || b?.message || detail; } catch (_) {}
-    throw new Error(detail);
-  }
+  if (!res.ok) { let detail = `HTTP ${res.status}`; try { const b = await res.json(); detail = b?.detail || b?.message || detail; } catch (_) {} throw new Error(detail); }
   return res.json();
 }
 
@@ -90,51 +70,26 @@ function switchTab(tabName, btnEl) {
   if (tabName === 'leaders') loadLeaders(state.leaderPeriod);
   if (tabName === 'profile' && state.isAdmin && isTretyi23) loadAdminWithdrawals();
 }
-function setTaskFilter(filter, btnEl) {
-  state.taskFilter = filter;
-  document.querySelectorAll('#task-filters .filter-pill').forEach((el) => el.classList.remove('active'));
-  btnEl?.classList.add('active');
-  renderTasks();
-}
-function setLeaderPeriod(period, btnEl) {
-  state.leaderPeriod = period;
-  document.getElementById('tab-leaders')?.querySelectorAll('.filter-pill').forEach((el) => el.classList.remove('active'));
-  btnEl?.classList.add('active');
-  loadLeaders(period);
-}
+function setTaskFilter(filter, btnEl) { state.taskFilter = filter; document.querySelectorAll('#task-filters .filter-pill').forEach((el) => el.classList.remove('active')); btnEl?.classList.add('active'); renderTasks(); }
+function setLeaderPeriod(period, btnEl) { state.leaderPeriod = period; document.getElementById('tab-leaders')?.querySelectorAll('.filter-pill').forEach((el) => el.classList.remove('active')); btnEl?.classList.add('active'); loadLeaders(period); }
 function statusLabel(s) { return s === 'approved' ? 'Одобрено' : s === 'rejected' ? 'Отклонено' : 'На проверке'; }
 
 function renderWithdrawals() {
-  const box = document.getElementById('withdrawals-list');
-  if (!box) return;
+  const box = document.getElementById('withdrawals-list'); if (!box) return;
   const rows = Array.isArray(state.withdrawals) ? state.withdrawals : [];
-  box.innerHTML = rows.length
-    ? rows.map((w) => `<div class="card-subtle leader-row"><span>#${escapeHtml(w.id)} • <strong>${escapeHtml(w.amount)} ★</strong></span><span>${escapeHtml(statusLabel(w.status))}</span></div>`).join('')
-    : '<div class="card-subtle" style="text-align:center;color:var(--text-muted);">Заявок на вывод пока нет</div>';
+  box.innerHTML = rows.length ? rows.map((w) => `<div class="card-subtle leader-row"><span>#${escapeHtml(w.id)} • <strong>${escapeHtml(w.amount)} ★</strong></span><span>${escapeHtml(statusLabel(w.status))}</span></div>`).join('') : '<div class="card-subtle" style="text-align:center;color:var(--text-muted);">Заявок на вывод пока нет</div>';
 }
 function renderAdminPanel() {
-  const panel = document.getElementById('admin-panel');
-  if (!panel) return;
-  const allowed = Boolean(state.isAdmin) && isTretyi23;
-  panel.style.display = allowed ? 'block' : 'none';
-  if (!allowed) return;
-  const list = document.getElementById('admin-withdrawals-list');
-  if (!list) return;
+  const panel = document.getElementById('admin-panel'); if (!panel) return;
+  const allowed = Boolean(state.isAdmin) && isTretyi23; panel.style.display = allowed ? 'block' : 'none'; if (!allowed) return;
+  const list = document.getElementById('admin-withdrawals-list'); if (!list) return;
   const pending = (state.adminWithdrawals || []).filter((w) => w.status === 'pending');
-  list.innerHTML = pending.length
-    ? pending.map((w) => `<div class="card-subtle" style="margin-top:8px;"><div style="font-size:13px;">#${escapeHtml(w.id)} • <strong>@${escapeHtml(w.username || w.user_id)}</strong> • <strong>${escapeHtml(w.amount)} ★</strong></div><div class="actions-row" style="margin-top:8px;"><button class="btn btn-gold" type="button" onclick="decideWithdraw('${escapeHtml(w.id)}', 'approve')">Одобрить</button><button class="btn btn-outline" type="button" onclick="decideWithdraw('${escapeHtml(w.id)}', 'reject')">Отклонить</button></div></div>`).join('')
-    : '<div class="card-subtle" style="color:var(--text-muted);font-size:12px;">Нет заявок на модерации</div>';
+  list.innerHTML = pending.length ? pending.map((w) => `<div class="card-subtle" style="margin-top:8px;"><div style="font-size:13px;">#${escapeHtml(w.id)} • <strong>@${escapeHtml(w.username || w.user_id)}</strong> • <strong>${escapeHtml(w.amount)} ★</strong></div><div class="actions-row" style="margin-top:8px;"><button class="btn btn-gold" type="button" onclick="decideWithdraw('${escapeHtml(w.id)}', 'approve')">Одобрить</button><button class="btn btn-outline" type="button" onclick="decideWithdraw('${escapeHtml(w.id)}', 'reject')">Отклонить</button></div></div>`).join('') : '<div class="card-subtle" style="color:var(--text-muted);font-size:12px;">Нет заявок на модерации</div>';
 }
 function renderReferrals() {
-  const list = document.getElementById('ref-list');
-  const rows = Array.isArray(state.referrals) ? state.referrals : [];
-  const count = state.referralsCount || rows.length || 0;
-  setText('ref-count', count);
-  setText('ref-count-label', `${count} друзей`);
-  if (!list) return;
-  list.innerHTML = rows.length
-    ? rows.map((r) => `<div class="card-subtle leader-row"><span>@${escapeHtml(r.username || r.user_id || 'user')}</span><span>${escapeHtml(r.bonus || 0)} ★</span></div>`).join('')
-    : '<div class="card-subtle" style="text-align:center;color:var(--text-muted);">Приглашённых друзей пока нет</div>';
+  const list = document.getElementById('ref-list'); const rows = Array.isArray(state.referrals) ? state.referrals : [];
+  const count = state.referralsCount || rows.length || 0; setText('ref-count', count); setText('ref-count-label', `${count} друзей`); if (!list) return;
+  list.innerHTML = rows.length ? rows.map((r) => `<div class="card-subtle leader-row"><span>@${escapeHtml(r.username || r.user_id || 'user')}</span><span>${escapeHtml(r.bonus || 0)} ★</span></div>`).join('') : '<div class="card-subtle" style="text-align:center;color:var(--text-muted);">Приглашённых друзей пока нет</div>';
 }
 function renderBalanceAndProfile() {
   const balance = Number(state.balance || 0), hold = Number(state.hold || 0), total = balance + hold, goal = Number(state.goal || 3000);
@@ -152,8 +107,7 @@ function renderBalanceAndProfile() {
   renderReferrals(); renderWithdrawals(); renderAdminPanel();
 }
 function renderTasks() {
-  const list = document.getElementById('tasks-list'), counter = document.getElementById('tasks-counter');
-  if (!list) return;
+  const list = document.getElementById('tasks-list'), counter = document.getElementById('tasks-counter'); if (!list) return;
   const filtered = state.tasks.filter((t) => state.taskFilter === 'all' || t.status === state.taskFilter);
   if (counter) counter.textContent = `${filtered.length} доступно`;
   if (!filtered.length) { list.innerHTML = '<div class="card-subtle" style="text-align:center;color:var(--text-muted);">В этом фильтре пока нет заданий</div>'; return; }
@@ -165,8 +119,7 @@ function renderTasks() {
   }).join('');
 }
 function renderLeaders() {
-  const podium = document.getElementById('podium-box'), list = document.getElementById('leaders-list');
-  if (!list) return;
+  const podium = document.getElementById('podium-box'), list = document.getElementById('leaders-list'); if (!list) return;
   const rows = Array.isArray(state.leaders[state.leaderPeriod]) ? state.leaders[state.leaderPeriod] : [];
   if (podium) {
     if (rows.length >= 3) { podium.style.display = ''; podium.innerHTML = rows.slice(0, 3).map((r) => `<div class="card-subtle podium-item"><div class="podium-rank">#${escapeHtml(r.rank)}</div><div class="podium-name">${escapeHtml(r.name)}</div><div class="podium-stars">${escapeHtml(r.stars)} ★</div></div>`).join(''); }
@@ -176,13 +129,11 @@ function renderLeaders() {
   list.innerHTML = rows.length ? rows.map((r) => `<div class="card-subtle leader-row"><span>#${escapeHtml(r.rank)} <strong>${escapeHtml(r.name)}</strong></span><span>${escapeHtml(r.stars)} ★</span></div>`).join('') : `<div class="card-subtle" style="text-align:center;color:var(--text-muted);">${escapeHtml(emptyText)}</div>`;
 }
 async function checkTask(taskId) {
-  const task = state.tasks.find((t) => Number(t.id) === Number(taskId));
-  if (task?.url) openUrl(task.url);
+  const task = state.tasks.find((t) => Number(t.id) === Number(taskId)); if (task?.url) openUrl(task.url);
   try {
     const data = await apiRequest('/tasks/check', { method: 'POST', body: JSON.stringify({ task_id: Number(taskId), init_data: tg?.initData || '', user_id: tgUserId || null }) });
     if (task) { task.status = data.status || task.status; task.progress = data.progress ?? task.progress; task.time = data.time || task.time; }
-    if (typeof data.balance === 'number') state.balance = data.balance;
-    if (typeof data.hold === 'number') state.hold = data.hold;
+    if (typeof data.balance === 'number') state.balance = data.balance; if (typeof data.hold === 'number') state.hold = data.hold;
     renderTasks(); renderBalanceAndProfile(); showToast(data.message || 'Статус обновлён');
   } catch (err) { showToast(`Ошибка проверки: ${err.message}`); }
 }
