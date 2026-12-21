@@ -311,48 +311,38 @@ async function checkTask(taskId) {
 }
 
 function getWithdrawTierButtons() {
-  return document.querySelectorAll('#withdraw-backdrop button[data-tier]');
+  return document.querySelectorAll('#withdraw-tiers button[data-tier]');
+}
+
+function syncWithdrawTierSelection() {
+  const selected = Number(state.selectedTier || 0);
+  getWithdrawTierButtons().forEach((btn) => {
+    const isSelected = Number(btn.dataset.tier) === selected;
+    btn.classList.toggle('selected', isSelected);
+    btn.style.background = '';
+    btn.style.color = '';
+    btn.style.fontWeight = '';
+  });
 }
 
 function selectWithdrawTier(tier) {
   const value = Number(tier);
   if (!state.giftTiers.includes(value)) return;
   state.selectedTier = value;
-
-  getWithdrawTierButtons().forEach((btn) => {
-    const isSelected = Number(btn.dataset.tier) === value;
-    btn.style.background = isSelected ? '#F5C451' : '';
-    btn.style.color = isSelected ? '#0B0F17' : '';
-    btn.style.fontWeight = isSelected ? '700' : '';
-  });
-}
-
-function bindWithdrawTierButtons() {
-  getWithdrawTierButtons().forEach((btn) => {
-    if (btn.dataset.bound === '1') return;
-    btn.dataset.bound = '1';
-    btn.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      selectWithdrawTier(btn.dataset.tier);
-    });
-  });
+  syncWithdrawTierSelection();
 }
 
 function openWithdrawSheet() {
-  bindWithdrawTierButtons();
   state.selectedTier = null;
-  getWithdrawTierButtons().forEach((btn) => {
-    btn.style.background = '';
-    btn.style.color = '';
-    btn.style.fontWeight = '';
-  });
+  syncWithdrawTierSelection();
   setText('sheet-balance', `${state.balance} ★`);
   document.getElementById('withdraw-backdrop')?.classList.add('open');
 }
 
 function closeWithdrawSheet(event) {
   if (event && event.target !== event.currentTarget) return;
+  state.selectedTier = null;
+  syncWithdrawTierSelection();
   document.getElementById('withdraw-backdrop')?.classList.remove('open');
 }
 
@@ -390,14 +380,17 @@ async function submitWithdraw() {
 document.addEventListener('click', (event) => {
   const backdrop = document.getElementById('withdraw-backdrop');
   if (!backdrop || !backdrop.classList.contains('open')) return;
-  const btn = event.target.closest('#withdraw-backdrop button[data-tier]');
-  if (!btn) return;
-  event.preventDefault();
-  event.stopPropagation();
-  selectWithdrawTier(btn.dataset.tier);
-});
 
-document.addEventListener('DOMContentLoaded', bindWithdrawTierButtons);
+  const tierBtn = event.target.closest('#withdraw-tiers button[data-tier]');
+  if (tierBtn) {
+    selectWithdrawTier(tierBtn.dataset.tier);
+    return;
+  }
+
+  if (event.target === backdrop) {
+    closeWithdrawSheet(event);
+  }
+});
 
 function fallbackCopyText(text) {
   const area = document.createElement('textarea');
@@ -456,7 +449,7 @@ async function loadLeaders(period = 'all') {
 
 async function bootstrapApp() {
   syncChannelBannerVisibility();
-  bindWithdrawTierButtons();
+  syncWithdrawTierSelection();
   renderTasks();
   renderLeaders();
   renderBalanceAndProfile();
