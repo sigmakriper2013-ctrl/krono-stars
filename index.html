@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Krono Stars</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=2" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     .channel-badge-icon {
@@ -24,6 +24,11 @@
 </head>
 <body>
   <main class="app">
+    <header class="brand-header">
+      <span class="brand-star" aria-hidden="true">★</span>
+      <span>KRONO STARS</span>
+    </header>
+
     <section id="tab-tasks" class="screen active">
       <div class="card" id="channel-promo-card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
         <div onclick="openChannel()" style="display:flex;align-items:center;gap:12px;cursor:pointer;flex:1;min-width:0;">
