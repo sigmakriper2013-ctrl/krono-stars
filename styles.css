@@ -570,3 +570,15 @@ body {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+#withdraw-tiers {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+#withdraw-tiers button {
+  position: relative;
+  z-index: 3;
+  pointer-events: auto;
+  touch-action: manipulation;
+  
