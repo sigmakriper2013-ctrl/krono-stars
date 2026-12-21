@@ -327,12 +327,35 @@ function syncWithdrawTierSelection() {
 
 function selectWithdrawTier(tier) {
   const value = Number(tier);
-  if (!state.giftTiers.includes(value)) return;
+  const validTiers = Array.isArray(state.giftTiers) && state.giftTiers.length
+    ? state.giftTiers
+    : ALLOWED_TIERS;
+  if (!validTiers.includes(value) && !ALLOWED_TIERS.includes(value)) return;
   state.selectedTier = value;
   syncWithdrawTierSelection();
 }
 
+function wireWithdrawTierButtons() {
+  getWithdrawTierButtons().forEach((btn) => {
+    if (btn.dataset.wired === '1') return;
+    btn.dataset.wired = '1';
+
+    let lastFire = 0;
+    const handleSelect = (event) => {
+      const now = Date.now();
+      if (now - lastFire < 150) return;
+      lastFire = now;
+      event.preventDefault();
+      event.stopPropagation();
+      selectWithdrawTier(btn.dataset.tier);
+    };
+
+    btn.addEventListener('click', handleSelect);
+  });
+}
+
 function openWithdrawSheet() {
+  wireWithdrawTierButtons();
   state.selectedTier = null;
   syncWithdrawTierSelection();
   setText('sheet-balance', `${state.balance} ★`);
@@ -348,7 +371,7 @@ function closeWithdrawSheet(event) {
 
 async function submitWithdraw() {
   const amount = Number(state.selectedTier || 0);
-  if (!state.giftTiers.includes(amount)) {
+  if (!ALLOWED_TIERS.includes(amount)) {
     showToast('Выбери пакет: 15, 25, 50 или 100 ★');
     return;
   }
@@ -380,12 +403,6 @@ async function submitWithdraw() {
 document.addEventListener('click', (event) => {
   const backdrop = document.getElementById('withdraw-backdrop');
   if (!backdrop || !backdrop.classList.contains('open')) return;
-
-  const tierBtn = event.target.closest('#withdraw-tiers button[data-tier]');
-  if (tierBtn) {
-    selectWithdrawTier(tierBtn.dataset.tier);
-    return;
-  }
 
   if (event.target === backdrop) {
     closeWithdrawSheet(event);
@@ -449,6 +466,7 @@ async function loadLeaders(period = 'all') {
 
 async function bootstrapApp() {
   syncChannelBannerVisibility();
+  wireWithdrawTierButtons();
   syncWithdrawTierSelection();
   renderTasks();
   renderLeaders();
