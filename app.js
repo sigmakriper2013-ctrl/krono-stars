@@ -136,7 +136,8 @@ function renderReferrals() {
   setText('ref-bonus-total', `+${bonusTotal} ★`);
   if (!list) return;
   list.innerHTML = rows.length ? rows.map((r) => {
-    const label = r.status === 'pending' ? 'ожидает задания' : `+${escapeHtml(r.bonus || 0)} ★ (холд)`;
+    const share = Number(r.bonus || 0);
+    const label = share > 0 ? `+${escapeHtml(share)} ★ (15%, холд)` : '0 ★ (15%)';
     return `<div class="card-subtle leader-row"><span>@${escapeHtml(r.username || r.user_id || 'user')}</span><span>${label}</span></div>`;
   }).join('') : '<div class="card-subtle" style="text-align:center;color:var(--text-muted);">Приглашённых друзей пока нет</div>';
 }
