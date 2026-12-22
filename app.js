@@ -63,7 +63,7 @@ function setWinterTheme(enabled) {
 const state = {
   tab: 'tasks', taskFilter: 'all', leaderPeriod: 'all', balance: 0, hold: 0, holdReleaseAt: null, goal: 3000, strikes: 0,
   isAdmin: false, selectedTier: null, giftTiers: ALLOWED_TIERS, refLink: defaultRefLink,
-  tasks: [], referrals: [], referralsCount: 0, withdrawals: [], adminWithdrawals: [], leaders: { all: [], week: [] },
+  tasks: [], referrals: [], referralsCount: 0, referralsBonus: 0, withdrawals: [], adminWithdrawals: [], leaders: { all: [], week: [] },
 };
 let _withdrawInFlight = false, _decideInFlight = false;
 
@@ -127,9 +127,18 @@ function renderAdminPanel() {
   }).join('') : '<div class="card-subtle" style="color:var(--text-muted);font-size:12px;">Нет заявок на модерации</div>';
 }
 function renderReferrals() {
-  const list = document.getElementById('ref-list'); const rows = Array.isArray(state.referrals) ? state.referrals : [];
-  const count = state.referralsCount || rows.length || 0; setText('ref-count', count); setText('ref-count-label', `${count} друзей`); if (!list) return;
-  list.innerHTML = rows.length ? rows.map((r) => `<div class="card-subtle leader-row"><span>@${escapeHtml(r.username || r.user_id || 'user')}</span><span>${escapeHtml(r.bonus || 0)} ★</span></div>`).join('') : '<div class="card-subtle" style="text-align:center;color:var(--text-muted);">Приглашённых друзей пока нет</div>';
+  const list = document.getElementById('ref-list');
+  const rows = Array.isArray(state.referrals) ? state.referrals : [];
+  const count = state.referralsCount || rows.length || 0;
+  const bonusTotal = Number(state.referralsBonus || 0);
+  setText('ref-count', count);
+  setText('ref-count-label', `${count} друзей`);
+  setText('ref-bonus-total', `+${bonusTotal} ★`);
+  if (!list) return;
+  list.innerHTML = rows.length ? rows.map((r) => {
+    const label = r.status === 'pending' ? 'ожидает задания' : `+${escapeHtml(r.bonus || 0)} ★ (холд)`;
+    return `<div class="card-subtle leader-row"><span>@${escapeHtml(r.username || r.user_id || 'user')}</span><span>${label}</span></div>`;
+  }).join('') : '<div class="card-subtle" style="text-align:center;color:var(--text-muted);">Приглашённых друзей пока нет</div>';
 }
 function renderBalanceAndProfile() {
   const balance = Number(state.balance || 0), hold = Number(state.hold || 0), total = balance + hold, goal = Number(state.goal || 3000);
@@ -283,7 +292,9 @@ async function bootstrapApp() {
     state.goal = Number(data.goal || 3000); state.strikes = Number(data.user?.strikes || 0); state.isAdmin = Boolean(data.is_admin) && isTretyi23;
     if (Array.isArray(data.gift_tiers) && data.gift_tiers.length) state.giftTiers = data.gift_tiers.map(Number).filter((n) => n > 0);
     state.refLink = data.user?.ref_link || state.refLink; state.tasks = Array.isArray(data.tasks) ? data.tasks : [];
-    state.referrals = Array.isArray(data.referrals) ? data.referrals : []; state.referralsCount = Number(data.referrals_count ?? state.referrals.length ?? 0);
+    state.referrals = Array.isArray(data.referrals) ? data.referrals : [];
+    state.referralsCount = Number(data.referrals_count ?? state.referrals.length ?? 0);
+    state.referralsBonus = Number(data.referrals_bonus ?? 0);
     state.withdrawals = Array.isArray(data.withdrawals) ? data.withdrawals : [];
     state.leaders = { all: Array.isArray(data.leaders?.all) ? data.leaders.all : [], week: Array.isArray(data.leaders?.week) ? data.leaders.week : [] };
   } catch (err) { state.isAdmin = false; showToast(`API не ответил: ${err.message}`); }
