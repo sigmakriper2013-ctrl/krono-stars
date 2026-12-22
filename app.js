@@ -110,7 +110,10 @@ function switchTab(tabName, btnEl) {
   document.querySelectorAll('.nav-btn').forEach((el) => el.classList.remove('active'));
   (btnEl || document.querySelector(`.nav-btn[onclick*="'${tabName}'"]`))?.classList.add('active');
   if (tabName === 'leaders') loadLeaders(state.leaderPeriod);
-  if (tabName === 'profile' && state.isAdmin && isTretyi23) loadAdminWithdrawals();
+  if (tabName === 'profile' && state.isAdmin && isTretyi23) {
+    loadAdminWithdrawals();
+    loadAdminStats();
+  }
 }
 function setTaskFilter(filter, btnEl) { state.taskFilter = filter; document.querySelectorAll('#task-filters .filter-pill').forEach((el) => el.classList.remove('active')); btnEl?.classList.add('active'); renderTasks(); }
 function setLeaderPeriod(period, btnEl) { state.leaderPeriod = period; document.getElementById('tab-leaders')?.querySelectorAll('.filter-pill').forEach((el) => el.classList.remove('active')); btnEl?.classList.add('active'); loadLeaders(period); }
@@ -140,7 +143,7 @@ function renderReferrals() {
   const bonusTotal = Number(state.referralsBonus || 0);
   setText('ref-count', count);
   setText('ref-count-label', `${count} друзей`);
-  setText('ref-bonus-total', `+${bonusTotal} ★`);
+  setText('ref-earned', `+${bonusTotal} ★`);
   if (!list) return;
   list.innerHTML = rows.length ? rows.map((r) => {
     const share = Number(r.bonus || 0);
@@ -244,6 +247,54 @@ async function submitWithdraw() {
   } catch (err) { showToast(`Ошибка вывода: ${err.message}`); }
   finally { _withdrawInFlight = false; if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = prevText || 'Подтвердить'; } }
 }
+async function adminGet(path) {
+  const params = new URLSearchParams();
+  if (tg?.initData) params.set('init_data', tg.initData);
+  const sep = path.includes('?') ? '&' : '?';
+  return apiRequest(`${path}${params.toString() ? `${sep}${params.toString()}` : ''}`);
+}
+async function loadAdminStats() {
+  if (!state.isAdmin || !isTretyi23) return;
+  const box = document.getElementById('admin-stats-box'); if (!box) return;
+  box.textContent = 'Загрузка...';
+  try {
+    const data = await adminGet('/admin/stats');
+    const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+    const lines = tasks.map((t) => `#${t.task_id} ${t.title}: ${t.completed_users} выполнили / ${t.total_attempts} попыток`);
+    box.textContent = [`Онлайн (5м): ${data.online_5m ?? 0}`, `Всего игроков: ${data.total_users ?? 0}`, ...lines].join('\n');
+  } catch (err) { box.textContent = `Ошибка: ${err.message}`; }
+}
+async function loadAdminUserProfile() {
+  if (!state.isAdmin || !isTretyi23) return;
+  const box = document.getElementById('admin-profile-box');
+  const raw = (document.getElementById('admin-profile-target')?.value || '').trim().replace(/^@+/, '');
+  if (!box) return;
+  if (!raw) { showToast('Укажи user_id или username'); return; }
+  box.style.display = 'block'; box.textContent = 'Поиск...';
+  try {
+    const p = await adminGet(`/admin/users/${encodeURIComponent(raw)}/profile`);
+    const wd = p.withdrawals || {};
+    box.textContent = [
+      `ID: ${p.user_id} (@${p.username || '—'})`,
+      `Баланс: ${p.balance} ★ • Холд: ${p.hold} ★`,
+      `Заданий: ${p.tasks_done} • Рефералов: ${p.referrals_count}`,
+      `Выводов: ${wd.total_count ?? 0} (одобрено ${wd.approved_sum ?? 0} ★, ждут ${wd.pending_sum ?? 0} ★)`,
+    ].join('\n');
+  } catch (err) { box.textContent = `Ошибка: ${err.message}`; }
+}
+async function loadAdminTaskCompletions() {
+  if (!state.isAdmin || !isTretyi23) return;
+  const box = document.getElementById('admin-completions-box');
+  const taskId = Number(document.getElementById('admin-task-id')?.value || 1);
+  if (!box) return;
+  box.style.display = 'block'; box.textContent = 'Загрузка...';
+  try {
+    const data = await adminGet(`/admin/tasks/${encodeURIComponent(taskId)}/completions`);
+    const users = Array.isArray(data.users) ? data.users : [];
+    const lines = users.slice(0, 20).map((u) => `@${u.username || u.user_id} — ${u.status}`);
+    box.textContent = [`Задание #${data.task_id}, выполнили: ${data.completed_users ?? 0}`, ...(lines.length ? lines : ['Нет записей'])].join('\n');
+  } catch (err) { box.textContent = `Ошибка: ${err.message}`; }
+}
 async function adminSetBalance() {
   if (!state.isAdmin || !isTretyi23) return;
   const targetUser = (document.getElementById('admin-target-user')?.value || tgUserId || '').trim(), balance = Number(document.getElementById('admin-balance-value')?.value);
@@ -257,8 +308,7 @@ async function adminSetBalance() {
 async function loadAdminWithdrawals() {
   if (!state.isAdmin || !isTretyi23) return;
   try {
-    const params = new URLSearchParams(); if (tg?.initData) params.set('init_data', tg.initData);
-    const data = await apiRequest(`/admin/withdrawals?${params.toString()}`);
+    const data = await adminGet('/admin/withdrawals');
     state.adminWithdrawals = Array.isArray(data.items) ? data.items : []; renderAdminPanel();
   } catch (_) { state.isAdmin = false; renderAdminPanel(); }
 }
@@ -311,6 +361,9 @@ async function bootstrapApp() {
     state.leaders = { all: Array.isArray(data.leaders?.all) ? data.leaders.all : [], week: Array.isArray(data.leaders?.week) ? data.leaders.week : [] };
   } catch (err) { state.isAdmin = false; showToast(`API не ответил: ${err.message}`); }
   renderBalanceAndProfile(); renderTasks(); renderLeaders();
-  if (state.isAdmin && isTretyi23) loadAdminWithdrawals();
+  if (state.isAdmin && isTretyi23) {
+    loadAdminWithdrawals();
+    loadAdminStats();
+  }
 }
 bootstrapApp();
