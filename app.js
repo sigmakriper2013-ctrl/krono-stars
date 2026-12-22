@@ -25,6 +25,13 @@ window.addEventListener('unhandledrejection', (e) => showToast(`Promise: ${e.rea
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor?.('#0B0F17'); tg.setBackgroundColor?.('#0B0F17'); } catch (_) {} }
 function normalizeUsername(v) { return String(v ?? '').trim().replace(/^@+/, '').toLowerCase(); }
+function formatLeaderName(rawName) {
+  const val = String(rawName ?? '').trim();
+  if (!val) return 'Игрок';
+  const stripped = val.replace(/^@+/, '');
+  if (/^\d+$/.test(stripped)) return `Игрок #${stripped.slice(-4)}`;
+  return `@${stripped}`;
+}
 const tgUser = tg?.initDataUnsafe?.user || null;
 const tgUserId = tgUser?.id ? String(tgUser.id) : '';
 const tgUsername = normalizeUsername(tgUser?.username);
@@ -174,11 +181,15 @@ function renderLeaders() {
   const podium = document.getElementById('podium-box'), list = document.getElementById('leaders-list'); if (!list) return;
   const rows = Array.isArray(state.leaders[state.leaderPeriod]) ? state.leaders[state.leaderPeriod] : [];
   if (podium) {
-    if (rows.length >= 3) { podium.style.display = ''; podium.innerHTML = rows.slice(0, 3).map((r) => `<div class="card-subtle podium-item"><div class="podium-rank">#${escapeHtml(r.rank)}</div><div class="podium-name">${escapeHtml(r.name)}</div><div class="podium-stars">${escapeHtml(r.stars)} ★</div></div>`).join(''); }
-    else { podium.style.display = 'none'; podium.innerHTML = ''; }
+    if (rows.length >= 3) {
+      podium.style.display = '';
+      podium.innerHTML = rows.slice(0, 3).map((r) => `<div class="card-subtle podium-item"><div class="podium-rank">#${escapeHtml(r.rank)}</div><div class="podium-name">${escapeHtml(formatLeaderName(r.name))}</div><div class="podium-stars">${escapeHtml(r.stars)} ★</div></div>`).join('');
+    } else { podium.style.display = 'none'; podium.innerHTML = ''; }
   }
   const emptyText = state.leaderPeriod === 'week' ? 'За неделю пока никто не набрал звёзд' : 'Рейтинг пока пуст';
-  list.innerHTML = rows.length ? rows.map((r) => `<div class="card-subtle leader-row"><span>#${escapeHtml(r.rank)} <strong>${escapeHtml(r.name)}</strong></span><span>${escapeHtml(r.stars)} ★</span></div>`).join('') : `<div class="card-subtle" style="text-align:center;color:var(--text-muted);">${escapeHtml(emptyText)}</div>`;
+  list.innerHTML = rows.length
+    ? rows.map((r) => `<div class="card-subtle leader-row"><span>#${escapeHtml(r.rank)} <strong>${escapeHtml(formatLeaderName(r.name))}</strong></span><span>${escapeHtml(r.stars)} ★</span></div>`).join('')
+    : `<div class="card-subtle" style="text-align:center;color:var(--text-muted);">${escapeHtml(emptyText)}</div>`;
 }
 async function checkTask(taskId) {
   const task = state.tasks.find((t) => Number(t.id) === Number(taskId)); if (task?.url) openUrl(task.url);
