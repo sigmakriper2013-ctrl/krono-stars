@@ -176,8 +176,9 @@ function renderTasks() {
   list.innerHTML = filtered.map((t) => {
     const reward = Number(t.reward || 0);
     const badge = reward > 0 ? `<div class="reward-badge">+${escapeHtml(reward)} ★</div>` : '<div class="reward-badge">Без награды</div>';
-    const label = t.status === 'done' ? 'Открыто' : reward > 0 ? 'Проверить' : 'Открыть канал';
-    return `<div class="card task-card"><div class="task-top"><div class="task-icon">${escapeHtml(t.icon || '★')}</div><div style="flex:1;min-width:0;"><div class="task-title">${escapeHtml(t.title)}</div><div class="task-meta">${escapeHtml(t.meta || '')} • ${escapeHtml(t.time || '')}</div></div>${badge}</div><div class="actions-row" style="margin-top:10px;"><button class="btn btn-outline" type="button" onclick="openTaskChannel(${Number(t.id)})">Канал</button><button class="btn btn-gold" type="button" onclick="checkTask(${Number(t.id)})">${label}</button></div></div>`;
+    const label = t.status === 'done' ? 'Готово' : reward > 0 ? 'Проверить' : 'Выполнить';
+    const disabledAttr = t.status === 'done' ? ' disabled' : '';
+    return `<div class="card task-card"><div class="task-top"><div class="task-icon">${escapeHtml(t.icon || '★')}</div><div style="flex:1;min-width:0;"><div class="task-title">${escapeHtml(t.title)}</div><div class="task-meta">${escapeHtml(t.meta || '')} • ${escapeHtml(t.time || '')}</div></div>${badge}</div><div class="actions-row" style="margin-top:10px;"><button class="btn btn-outline" type="button" onclick="openTaskChannel(${Number(t.id)})">Канал</button><button class="btn btn-gold" type="button"${disabledAttr} onclick="checkTask(${Number(t.id)})">${label}</button></div></div>`;
   }).join('');
 }
 function renderLeaders() {
@@ -195,7 +196,8 @@ function renderLeaders() {
     : `<div class="card-subtle" style="text-align:center;color:var(--text-muted);">${escapeHtml(emptyText)}</div>`;
 }
 async function checkTask(taskId) {
-  const task = state.tasks.find((t) => Number(t.id) === Number(taskId)); if (task?.url) openUrl(task.url);
+  const task = state.tasks.find((t) => Number(t.id) === Number(taskId));
+  if (task?.status === 'done') { showToast('Задание уже выполнено'); return; }
   try {
     const data = await apiRequest('/tasks/check', { method: 'POST', body: JSON.stringify({ task_id: Number(taskId), init_data: tg?.initData || '', user_id: tgUserId || null }) });
     if (task) { task.status = data.status || task.status; task.progress = data.progress ?? task.progress; task.time = data.time || task.time; }
