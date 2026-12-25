@@ -68,7 +68,7 @@ function showToast(message) {
   el.toast.textContent = message;
   el.toast.classList.remove("hidden");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.toast.classList.add("hidden"), 2400);
+  toastTimer = setTimeout(() => el.toast.classList.add("hidden"), 3600);
 }
 
 function formatStars(n) {
@@ -114,15 +114,14 @@ function renderBalance() {
 }
 
 function renderTasks() {
-  const visibleTasks = state.tasks.filter((t) => Number(t.reward || 0) > 0);
-  const pendingCount = visibleTasks.filter((t) => t.status === "pending").length;
-  const doneCount = visibleTasks.filter((t) => t.status === "done").length;
+  const pendingCount = state.tasks.filter((t) => t.status === "pending").length;
+  const doneCount = state.tasks.filter((t) => t.status === "done").length;
 
-  el.countAll.textContent = visibleTasks.length;
+  el.countAll.textContent = state.tasks.length;
   el.countPending.textContent = pendingCount;
   el.countDone.textContent = doneCount;
 
-  const filtered = visibleTasks.filter((t) => {
+  const filtered = state.tasks.filter((t) => {
     if (state.filter === "pending") return t.status === "pending";
     if (state.filter === "done") return t.status === "done";
     return true;
@@ -135,11 +134,13 @@ function renderTasks() {
 
   el.taskList.innerHTML = "";
   for (const task of filtered) {
+    const reward = Number(task.reward || 0);
+    const isZeroReward = reward <= 0;
     const card = document.createElement("div");
     card.className = "task-card";
 
-    let statusText = "Доступно";
-    let statusClass = "";
+    let statusText = isZeroReward ? "Без награды" : "Доступно";
+    let statusClass = isZeroReward ? "task-row__status--muted" : "";
     if (task.status === "done") {
       statusText = "Готово";
       statusClass = "task-row__status--done";
@@ -150,11 +151,17 @@ function renderTasks() {
 
     const busy = state.busyKeys.has(`task:${task.id}`);
     let actionHtml = `<button class="btn btn--gold" data-action="do" data-id="${task.id}" ${busy ? "disabled" : ""}>Выполнить</button>`;
-    if (task.status === "pending") {
+    if (isZeroReward && task.status !== "done") {
+      actionHtml = `<button class="btn btn--secondary" data-action="do" data-id="${task.id}" ${busy ? "disabled" : ""}>Открыть канал</button>`;
+    } else if (task.status === "pending") {
       actionHtml = `<button class="btn btn--gold" data-action="check" data-id="${task.id}" ${busy ? "disabled" : ""}>Проверить</button>`;
     } else if (task.status === "done") {
       actionHtml = `<button class="btn btn--secondary" disabled>Получено</button>`;
     }
+
+    const rewardHtml = isZeroReward
+      ? `<span class="task-card__reward task-card__reward--zero">Награда не задана</span>`
+      : `<span class="task-card__reward num-tabular">+${reward.toLocaleString("ru-RU")} ★</span>`;
 
     card.innerHTML = `
       <div class="task-row">
@@ -162,7 +169,7 @@ function renderTasks() {
         <span class="task-row__status ${statusClass}">${statusText}</span>
       </div>
       <div class="task-card__footer">
-        <span class="task-card__reward num-tabular">+${Number(task.reward).toLocaleString("ru-RU")} ★</span>
+        ${rewardHtml}
         ${actionHtml}
       </div>
     `;
@@ -237,11 +244,14 @@ async function handleTaskAction(taskId, action) {
       const data = await res.json();
       if (res.ok && data.status === "done") {
         task.status = "done";
-        state.balance = Number(data.balance ?? state.balance + task.reward);
-        state.history.unshift({ title: task.title, reward: task.reward });
+        const reward = Math.max(0, Number(task.reward || 0));
+        state.balance = Number(data.balance ?? state.balance + reward);
+        if (reward > 0) {
+          state.history.unshift({ title: task.title, reward });
+        }
         renderBalance();
         renderProfile();
-        showToast(`Начислено +${task.reward} ★`);
+        showToast(data.message || `Начислено +${reward} ★`);
       } else {
         showToast(data.message || "Подписка пока не подтверждена");
       }
@@ -331,7 +341,7 @@ el.adminPrepareGrantBtn.addEventListener("click", () => {
   el.modalUserId.textContent = state.adminTarget.user_id;
   el.modalCurrentBalance.textContent = formatStars(state.adminTarget.balance);
   el.modalDelta.textContent = `${delta > 0 ? "+" : ""}${delta} ★`;
-  el.modalNextBalance.textContent = formatStars(state.adminTarget.balance + delta);
+  el.modalNextBalance.textContent = formatStars(Math.max(0, state.adminTarget.balance + delta));
   el.confirmModal.classList.remove("hidden");
 });
 
