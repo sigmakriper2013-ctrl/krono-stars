@@ -8,13 +8,22 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb ambient-orb--gold"></div>
+    <div class="ambient-orb ambient-orb--blue"></div>
+  </div>
+
   <div class="app" id="app">
     <header class="topbar" id="topbar">
       <div class="topbar__brand" id="brandHeader">
-        <span class="topbar__mark" aria-hidden="true">✦</span>
+        <span class="topbar__mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L14.7 9.3L22 12L14.7 14.7L12 22L9.3 14.7L2 12L9.3 9.3L12 2Z" fill="currentColor"/>
+          </svg>
+        </span>
         <div>
           <div class="topbar__title">KRONO STARS</div>
-          <div class="topbar__sub">Mini App</div>
+          <div class="topbar__sub">Telegram Mini App</div>
         </div>
       </div>
       <div class="topbar__section-title hidden" id="sectionTitle"></div>
@@ -25,36 +34,43 @@
       <!-- Задания -->
       <section class="view" id="view-tasks" aria-label="Задания">
         <div class="card hero-card">
-          <div class="hero-card__label">Ваш баланс</div>
-          <div class="hero-card__value num-tabular" id="heroBalance">0 ★</div>
+          <div class="hero-card__top">
+            <div>
+              <div class="hero-card__label">Баланс звёзд</div>
+              <div class="hero-card__value num-tabular" id="heroBalance">0 ★</div>
+            </div>
+            <span class="hero-badge">LIVE</span>
+          </div>
+
           <div class="progress">
             <div class="progress__meta num-tabular">
-              <span>Цель вывода</span>
+              <span>До вывода</span>
               <span id="goalText">0 / 3 000 ★</span>
             </div>
             <div class="progress__track">
               <div class="progress__fill" id="goalFill" style="width: 0%"></div>
             </div>
           </div>
+
           <div class="onboarding" id="onboardingBox">
-            <div class="onboarding__title">Как заработать первые звёзды</div>
-            <ol class="onboarding__steps">
-              <li>Нажмите <b>Выполнить</b> и подпишитесь на канал</li>
-              <li>Вернитесь и нажмите <b>Проверить</b></li>
-              <li>Заберите награду после подтверждения</li>
-            </ol>
+            <div class="onboarding__title">Быстрый старт</div>
+            <div class="steps-grid">
+              <div class="step-pill"><span>1</span>Подписка</div>
+              <div class="step-pill"><span>2</span>Проверка</div>
+              <div class="step-pill"><span>3</span>Награда</div>
+            </div>
           </div>
         </div>
 
         <div class="filter-bar" role="tablist" aria-label="Фильтр заданий">
           <button class="chip chip--active" data-filter="all" type="button">
-            Все <span class="num-tabular" id="countAll">0</span>
+            Все <span class="chip__count num-tabular" id="countAll">0</span>
           </button>
           <button class="chip" data-filter="pending" type="button">
-            На проверке <span class="num-tabular" id="countPending">0</span>
+            На проверке <span class="chip__count num-tabular" id="countPending">0</span>
           </button>
           <button class="chip" data-filter="done" type="button">
-            Готово <span class="num-tabular" id="countDone">0</span>
+            Готово <span class="chip__count num-tabular" id="countDone">0</span>
           </button>
         </div>
 
@@ -63,22 +79,24 @@
 
       <!-- Друзья -->
       <section class="view hidden" id="view-friends" aria-label="Друзья">
-        <div class="card">
-          <div class="card__title">Приглашайте друзей</div>
+        <div class="card invite-hero">
+          <div class="card__eyebrow">РЕФЕРАЛЬНАЯ ПРОГРАММА</div>
+          <div class="card__title">Зови друзей — забирай +150 ★</div>
           <p class="card__text">
-            Пример бонуса: <b>+150 ★</b> за активного друга после выполнения первого задания.
+            Бонус начисляется после того, как приглашённый выполнит первое задание.
           </p>
           <div class="invite-box">
             <input class="input" id="inviteLinkInput" type="text" readonly value="https://t.me/KronoStarsBot?start=ref_0" />
             <button class="btn btn--secondary" id="copyInviteBtn" type="button">Копировать</button>
           </div>
-          <button class="btn btn--gold btn--full" id="shareInviteBtn" type="button">Поделиться</button>
+          <button class="btn btn--gold btn--full" id="shareInviteBtn" type="button">Поделиться ссылкой</button>
         </div>
 
         <div class="card" id="friendsEmpty">
           <div class="empty-state">
+            <div class="empty-state__icon">✦</div>
             <div class="empty-state__title">Пока никого нет</div>
-            <div class="empty-state__text">Отправьте ссылку другу — статистика и бонусы появятся здесь.</div>
+            <div class="empty-state__text">Отправь ссылку в чат или сторис — здесь появятся рефералы и бонусы.</div>
           </div>
         </div>
       </section>
@@ -94,7 +112,7 @@
               <div class="podium-card__pts">—</div>
             </div>
             <div class="podium-card podium-card--first podium-card--locked">
-              <div class="podium-card__place">#1</div>
+              <div class="podium-card__place">👑 #1</div>
               <div class="podium-card__lock">🔒</div>
               <div class="podium-card__pts">—</div>
             </div>
@@ -105,20 +123,20 @@
             </div>
           </div>
           <div class="empty-state">
-            <div class="empty-state__title">Рейтинг пока пуст</div>
-            <div class="empty-state__text">Выполните задания, чтобы закрепиться в таблице лидеров.</div>
+            <div class="empty-state__title">Сезон только стартовал</div>
+            <div class="empty-state__text">Закрой пару заданий, чтобы занять слот в топе.</div>
           </div>
         </div>
       </section>
 
       <!-- Профиль -->
       <section class="view hidden" id="view-profile" aria-label="Профиль">
-        <div class="card profile-stats">
-          <div class="stat">
+        <div class="profile-stats">
+          <div class="card stat">
             <div class="stat__label">Серия дней</div>
             <div class="stat__value num-tabular" id="streakValue">0</div>
           </div>
-          <div class="stat">
+          <div class="card stat">
             <div class="stat__label">История заданий</div>
             <div class="stat__value num-tabular" id="completedCount">0</div>
           </div>
@@ -137,12 +155,12 @@
         </div>
       </section>
 
-      <!-- Админка (отдельный маршрут) -->
+      <!-- Админка -->
       <section class="view hidden" id="view-admin" aria-label="Админка">
         <div class="card">
           <div class="admin-head">
             <div class="card__title">Админ-панель</div>
-            <button class="btn btn--ghost" id="backFromAdminBtn" type="button">Назад</button>
+            <button class="btn btn--ghost" id="backFromAdminBtn" type="button">← Назад</button>
           </div>
 
           <form class="admin-search" id="adminSearchForm">
@@ -153,7 +171,7 @@
                 id="adminUserIdInput"
                 type="number"
                 inputmode="numeric"
-                placeholder="Введите user_id"
+                placeholder="Например, 123456789"
                 required
               />
               <button class="btn btn--secondary" id="adminSearchBtn" type="submit">Найти</button>
@@ -193,7 +211,7 @@
         <div class="card">
           <div class="admin-head">
             <div class="card__title">Лог изменений</div>
-            <button class="btn btn--ghost" id="refreshStatsBtn" type="button">Обновить статистику</button>
+            <button class="btn btn--ghost" id="refreshStatsBtn" type="button">Обновить</button>
           </div>
           <div class="audit-list" id="auditList">
             <div class="empty-state__text">Записей пока нет.</div>
@@ -203,10 +221,22 @@
     </main>
 
     <nav class="bottom-nav" aria-label="Навигация">
-      <button class="nav-btn nav-btn--active" data-view="tasks" type="button">Задания</button>
-      <button class="nav-btn" data-view="friends" type="button">Друзья</button>
-      <button class="nav-btn" data-view="top" type="button">Топ</button>
-      <button class="nav-btn" data-view="profile" type="button">Профиль</button>
+      <button class="nav-btn nav-btn--active" data-view="tasks" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 11L11 13L15.5 8.5M5 4H19A2 2 0 0 1 21 6V18A2 2 0 0 1 19 20H5A2 2 0 0 1 3 18V6A2 2 0 0 1 5 4Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>Задания</span>
+      </button>
+      <button class="nav-btn" data-view="friends" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M16 19C16 16.8 13.8 15 11 15C8.2 15 6 16.8 6 19M18 15.5C19.7 16 21 17.3 21 19M11 12A3 3 0 1 0 11 6A3 3 0 0 0 11 12ZM17 12A2.5 2.5 0 1 0 17 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>Друзья</span>
+      </button>
+      <button class="nav-btn" data-view="top" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M8 21H16M12 17V21M6 4H18V9A6 6 0 0 1 6 9V4ZM6 6H3.5A1.5 1.5 0 0 0 2 7.5C2 9.7 3.8 11 6 11M18 6H20.5A1.5 1.5 0 0 1 22 7.5C22 9.7 20.2 11 18 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>Топ</span>
+      </button>
+      <button class="nav-btn" data-view="profile" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 12A4 4 0 1 0 12 4A4 4 0 0 0 12 12ZM5 20C5 17.2 8.1 15 12 15C15.9 15 19 17.2 19 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>Профиль</span>
+      </button>
     </nav>
   </div>
 
