@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Krono Stars</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=20261226" />
+  <link rel="stylesheet" href="./styles.css?v=20261226-2" />
 </head>
 <body>
   <canvas class="snow-canvas" id="snowCanvas" aria-hidden="true"></canvas>
@@ -179,27 +179,49 @@
     </main>
   </div>
 
-  <!-- Нижняя навигация: иконки помечены data-nav-icon для быстрой замены на твои -->
   <nav class="bottom-nav" aria-label="Навигация">
     <button class="nav-item nav-item--active" data-view="tasks" type="button">
-      <span class="nav-item__icon" data-nav-icon="tasks">•</span>
+      <span class="nav-item__icon" data-nav-icon="tasks" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="2" />
+          <path d="M8.5 12.3L10.8 14.6L15.8 9.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </span>
       <small>Задания</small>
     </button>
     <button class="nav-item" data-view="friends" type="button">
-      <span class="nav-item__icon" data-nav-icon="friends">•</span>
+      <span class="nav-item__icon" data-nav-icon="friends" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="9.5" cy="8.5" r="3" stroke="currentColor" stroke-width="2" />
+          <path d="M4.2 18.5C4.8 15.8 6.9 14.2 9.5 14.2C12.1 14.2 14.2 15.8 14.8 18.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <path d="M15.2 6.2C16.8 6.5 18 7.8 18 9.4C18 10.7 17.2 11.9 16.1 12.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <path d="M16.4 14.4C18.3 14.8 19.6 16.1 20 18.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </span>
       <small>Друзья</small>
     </button>
     <button class="nav-item" data-view="top" type="button">
-      <span class="nav-item__icon" data-nav-icon="top">•</span>
+      <span class="nav-item__icon" data-nav-icon="top" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M7.5 5H16.5V9.5C16.5 12.4 14.5 14.6 12 14.6C9.5 14.6 7.5 12.4 7.5 9.5V5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+          <path d="M7.5 7H5C5 9.6 6.2 11.1 7.8 11.4M16.5 7H19C19 9.6 17.8 11.1 16.2 11.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <path d="M12 14.6V18.2M8.5 19.5H15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </span>
       <small>Топ</small>
     </button>
     <button class="nav-item" data-view="profile" type="button">
-      <span class="nav-item__icon" data-nav-icon="profile">•</span>
+      <span class="nav-item__icon" data-nav-icon="profile" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="8.2" r="3.4" stroke="currentColor" stroke-width="2" />
+          <path d="M5.5 19.2C6.4 16.2 8.9 14.6 12 14.6C15.1 14.6 17.6 16.2 18.5 19.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </span>
       <small>Профиль</small>
     </button>
   </nav>
 
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=20261226"></script>
+  <script src="./app.js?v=20261226-2"></script>
 </body>
 </html>
