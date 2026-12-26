@@ -260,3 +260,46 @@ $("adminGrantBtn").addEventListener("click", async () => {
 $("faqBtn").addEventListener("click", () => toast("Рефералка: 15% с дохода. Свой канал — 0 ★."));
 
 bootstrap();
+(function startSnow() {
+  const canvas = document.getElementById("snowCanvas");
+  if (!canvas || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  let w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const flakes = Array.from({ length: 42 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 1.2 + Math.random() * 2.4,
+    v: 0.25 + Math.random() * 0.65,
+    drift: (Math.random() - 0.5) * 0.35,
+    a: 0.25 + Math.random() * 0.55,
+  }));
+
+  function resize() {
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  function frame() {
+    ctx.clearRect(0, 0, w, h);
+    for (const f of flakes) {
+      f.y += f.v / Math.max(h, 1);
+      f.x += f.drift / Math.max(w, 1);
+      if (f.y > 1.03) { f.y = -0.03; f.x = Math.random(); }
+      if (f.x > 1.03) f.x = -0.03;
+      if (f.x < -0.03) f.x = 1.03;
+      ctx.beginPath();
+      ctx.arc(f.x * w, f.y * h, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(224, 242, 254, ${f.a})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
