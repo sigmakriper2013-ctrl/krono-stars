@@ -66,11 +66,20 @@ async function apiJson(path, opts = {}) {
 }
 
 function setView(view) {
+  const target = $(`view-${view}`);
+  if (!target) return;
+
   document.querySelectorAll(".view").forEach((v) => v.classList.add("hidden"));
-  $(`view-${view}`)?.classList.remove("hidden");
+  target.classList.remove("hidden");
+  target.classList.add("view--entering");
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => target.classList.remove("view--entering"));
+  });
+
   document
     .querySelectorAll(".nav-item")
     .forEach((b) => b.classList.toggle("nav-item--active", b.dataset.view === view));
+
   if (view === "profile" && state.isAdmin) loadAdminStats();
   if (view === "top") loadLeaderboard();
 }
