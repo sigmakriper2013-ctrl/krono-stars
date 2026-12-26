@@ -17,6 +17,8 @@ const state = {
   refEarned: 0,
   tasks: [],
   history: [],
+  leaderboard: [],
+  myRank: null,
   adminStats: null,
   filter: "all",
   adminTarget: null,
@@ -128,10 +130,73 @@ function renderTasks() {
     .join("");
 }
 
+function renderTop() {
+  const rankEl = $("topUserRank");
+  const podium = document.querySelector(".top-podium");
+  const topView = $("view-top");
+  if (!topView) return;
+
+  if (rankEl) {
+    rankEl.textContent =
+      state.balance > 0 && state.myRank
+        ? `Ваше место: #${state.myRank} · ${fmtStars(state.balance)}`
+        : "Ваше место появится после первого задания";
+  }
+
+  const slots = [
+    { idx: 1, sel: ".podium-card:nth-child(2)" },
+    { idx: 0, sel: ".podium-card:nth-child(1)" },
+    { idx: 2, sel: ".podium-card:nth-child(3)" },
+  ];
+  for (const s of slots) {
+    const card = podium?.querySelector(s.sel);
+    const item = state.leaderboard[s.idx];
+    if (!card) continue;
+    const lock = card.querySelector(".podium-card__lock");
+    const pts = card.querySelector(".podium-card__pts");
+    if (item) {
+      card.classList.remove("podium-card--locked");
+      if (lock) lock.textContent = item.user_id === state.userId ? "★" : "👤";
+      if (pts) pts.textContent = `#${item.user_id} · ${fmtStars(item.balance)}`;
+    } else {
+      card.classList.add("podium-card--locked");
+      if (lock) lock.textContent = "🔒";
+      if (pts) pts.textContent = "—";
+    }
+  }
+
+  let listBox = $("topList");
+  if (!listBox) {
+    listBox = document.createElement("div");
+    listBox.id = "topList";
+    listBox.className = "history-list";
+    topView.querySelector(".card")?.appendChild(listBox);
+  }
+  listBox.innerHTML = state.leaderboard.length
+    ? state.leaderboard
+        .map(
+          (u) =>
+            `<div class="audit-item num-tabular">#${u.rank} · ID ${u.user_id}${u.user_id === state.userId ? " (вы)" : ""} — ${fmtStars(u.balance)}</div>`
+        )
+        .join("")
+    : "";
+}
+
 function renderProfile() {
   if ($("streakValue")) $("streakValue").textContent = state.streak;
   if ($("completedCount")) $("completedCount").textContent = state.history.length;
-  $("adminEntryCard")?.classList.toggle("hidden", !state.isAdmin);
+
+  const entry = $("adminEntryCard");
+  if (entry) {
+    entry.classList.remove("hidden");
+    entry.innerHTML = state.isAdmin
+      ? `<div class="card__title">Управление</div><button class="btn btn--secondary btn--full" id="openAdminBtn" type="button">Открыть админку</button>`
+      : `<div class="card__title">Управление</div><div class="empty-state__text num-tabular">Ваш ID: ${state.userId}. Добавьте его в ADMIN_IDS на Render для доступа к админке.</div>`;
+    $("openAdminBtn")?.addEventListener("click", () => {
+      setView("admin");
+      loadAudit();
+    });
+  }
 
   if ($("historyList")) {
     $("historyList").innerHTML = state.history.length
@@ -163,15 +228,19 @@ async function bootstrap() {
     state.refEarned = Number(d.ref_earned || 0);
     state.tasks = d.tasks || [];
     state.history = d.history || [];
+    state.leaderboard = d.leaderboard || [];
+    state.myRank = d.my_rank ?? null;
     state.adminStats = d.admin_stats || null;
   } catch {
     state.tasks = [
       { id: 1, title: "Krono Stars Канал", reward: 0, url: "https://t.me/krono_stars_channel", is_own: 1, status: "available" },
-      { id: 2, title: "Партнёрский канал", reward: 1, url: "https://t.me/krono_stars_channel", is_own: 0, status: "available" },
     ];
+    state.leaderboard = state.balance > 0 ? [{ rank: 1, user_id: state.userId, balance: state.balance }] : [];
+    state.myRank = state.balance > 0 ? 1 : null;
   }
   renderBalance();
   renderTasks();
+  renderTop();
   renderProfile();
 }
 $("taskList")?.addEventListener("click", async (e) => {
@@ -207,8 +276,7 @@ $("taskList")?.addEventListener("click", async (e) => {
         task.status = "done";
         state.balance = Number(d.balance ?? state.balance);
         state.history.unshift({ title: task.title, reward: task.reward, is_own: task.is_own });
-        renderBalance();
-        renderProfile();
+        await bootstrap();
         showToast(d.message || "Готово");
       } else {
         showToast(d.message || "Подписка пока не подтверждена");
@@ -251,10 +319,6 @@ $("shareInviteBtn")?.addEventListener("click", () => {
   tg?.openTelegramLink ? tg.openTelegramLink(shareUrl) : window.open(shareUrl, "_blank", "noopener,noreferrer");
 });
 
-$("openAdminBtn")?.addEventListener("click", () => {
-  setView("admin");
-  loadAudit();
-});
 $("backFromAdminBtn")?.addEventListener("click", () => setView("profile"));
 
 $("adminSearchForm")?.addEventListener("submit", async (e) => {
@@ -298,11 +362,11 @@ $("modalConfirmBtn")?.addEventListener("click", async () => {
   $("adminTargetBalance").textContent = fmtStars(state.adminTarget.balance);
   if (state.adminTarget.user_id === state.userId) {
     state.balance = state.adminTarget.balance;
-    renderBalance();
   }
   $("confirmModal")?.classList.add("hidden");
   showToast("Баланс обновлён");
-  loadAudit();
+  await bootstrap();
+  await loadAudit();
 });
 
 async function loadAudit() {
@@ -318,8 +382,9 @@ async function loadAudit() {
   if ($("auditList")) $("auditList").innerHTML = statsLine + listHtml;
 }
 
-$("refreshStatsBtn")?.addEventListener("click", () => {
-  loadAudit();
+$("refreshStatsBtn")?.addEventListener("click", async () => {
+  await bootstrap();
+  await loadAudit();
   showToast("Статистика обновлена");
 });
 
