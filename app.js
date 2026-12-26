@@ -119,14 +119,12 @@ function renderAll() {
     ? filtered
         .map((t) => {
           const zero = Boolean(t.is_own) || Number(t.reward || 0) <= 0;
+          const isDone = t.status === "done";
           const badge = zero
             ? `<span class="badge-zero">Без награды</span>`
             : `<span class="badge-zero">+${Number(t.reward)} ★</span>`;
-          const leftBtn = zero
-            ? `<button class="btn btn--dark" data-act="open" data-id="${t.id}" type="button">Канал</button>`
-            : `<button class="btn btn--dark" data-act="check" data-id="${t.id}" type="button">Проверить</button>`;
-          const rightText =
-            t.status === "done" ? "Готово" : t.status === "pending" ? "На проверке" : "Выполнить";
+          const checkBtn = `<button class="btn btn--dark" data-act="check" data-id="${t.id}" type="button" ${isDone ? "disabled" : ""}>${isDone ? "Проверено" : "Проверить"}</button>`;
+          const rightText = isDone ? "Готово" : t.status === "pending" ? "Открыть канал" : "Выполнить";
           return `
             <div class="task-item">
               <div class="task-item__top">
@@ -135,8 +133,8 @@ function renderAll() {
                 ${badge}
               </div>
               <div class="task-item__actions">
-                ${leftBtn}
-                <button class="btn btn--gold" data-act="do" data-id="${t.id}" type="button" ${t.status === "done" ? "disabled" : ""}>${rightText}</button>
+                ${checkBtn}
+                <button class="btn btn--gold" data-act="do" data-id="${t.id}" type="button" ${isDone ? "disabled" : ""}>${rightText}</button>
               </div>
             </div>`;
         })
@@ -235,18 +233,20 @@ $("taskList").addEventListener("click", async (e) => {
         : window.open(task.url, "_blank", "noopener,noreferrer");
     }
     await apiJson("/tasks/start", { method: "POST", body: JSON.stringify({ task_id: id }) });
-    task.status = "pending";
+    if (task.status !== "done") task.status = "pending";
     renderAll();
     toast("После подписки нажмите «Проверить»");
     return;
   }
 
-  const { data } = await apiJson("/tasks/check", {
-    method: "POST",
-    body: JSON.stringify({ task_id: id }),
-  });
-  toast(data.message || (data.status === "done" ? "Готово" : "Подписка не найдена"));
-  await bootstrap();
+  if (act === "check") {
+    const { data } = await apiJson("/tasks/check", {
+      method: "POST",
+      body: JSON.stringify({ task_id: id }),
+    });
+    toast(data.message || (data.status === "done" ? "Готово" : "Подписка не найдена"));
+    await bootstrap();
+  }
 });
 
 $("withdrawBtn").addEventListener("click", async () => {
