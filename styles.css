@@ -83,8 +83,8 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 16px;
-  background: rgba(7, 11, 18, 0.72);
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px;
+  background: rgba(7, 11, 18, 0.78);
   backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -544,6 +544,10 @@ html, body {
 .podium-card__pts {
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.top-list {
+  margin-top: 12px;
 }
 
 .profile-stats {
