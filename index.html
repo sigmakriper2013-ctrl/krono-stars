@@ -8,258 +8,190 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="ambient-bg" aria-hidden="true">
-    <div class="ambient-orb ambient-orb--gold"></div>
-    <div class="ambient-orb ambient-orb--blue"></div>
-  </div>
+  <div class="snow-bg" aria-hidden="true"></div>
 
-  <div class="app" id="app">
-    <header class="topbar" id="topbar">
-      <div class="topbar__brand" id="brandHeader">
-        <span class="topbar__mark" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2L14.7 9.3L22 12L14.7 14.7L12 22L9.3 14.7L2 12L9.3 9.3L12 2Z" fill="currentColor"/>
-          </svg>
-        </span>
-        <div>
-          <div class="topbar__title">KRONO STARS</div>
-          <div class="topbar__sub">Telegram Mini App</div>
-        </div>
-      </div>
-      <div class="topbar__section-title hidden" id="sectionTitle"></div>
-      <div class="balance-pill num-tabular" id="headerBalance">0 ★</div>
-    </header>
+  <div class="app">
+    <div class="winter-ribbon">★ · ❄ · WINTER EDITION · ❄ · ★</div>
 
-    <main class="content" id="content">
-      <!-- Задания -->
-      <section class="view" id="view-tasks" aria-label="Задания">
-        <div class="card hero-card">
-          <div class="hero-card__top">
-            <div>
-              <div class="hero-card__label">Баланс звёзд</div>
-              <div class="hero-card__value num-tabular" id="heroBalance">0 ★</div>
-            </div>
-            <span class="hero-badge">LIVE</span>
-          </div>
-
-          <div class="progress">
-            <div class="progress__meta num-tabular">
-              <span>До вывода</span>
-              <span id="goalText">0 / 3 000 ★</span>
-            </div>
-            <div class="progress__track">
-              <div class="progress__fill" id="goalFill" style="width: 0%"></div>
-            </div>
-          </div>
-
-          <div class="onboarding" id="onboardingBox">
-            <div class="onboarding__title">Быстрый старт</div>
-            <div class="steps-grid">
-              <div class="step-pill"><span>1</span>Канал</div>
-              <div class="step-pill"><span>2</span>Проверка</div>
-              <div class="step-pill"><span>3</span>Награда</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="filter-bar" role="tablist" aria-label="Фильтр заданий">
-          <button class="chip chip--active" data-filter="all" type="button">
-            Все <span class="chip__count num-tabular" id="countAll">0</span>
-          </button>
-          <button class="chip" data-filter="pending" type="button">
-            На проверке <span class="chip__count num-tabular" id="countPending">0</span>
-          </button>
-          <button class="chip" data-filter="done" type="button">
-            Готово <span class="chip__count num-tabular" id="countDone">0</span>
-          </button>
-        </div>
-
-        <div class="task-list" id="taskList"></div>
-      </section>
-
-      <!-- Друзья -->
-      <section class="view hidden" id="view-friends" aria-label="Друзья">
-        <div class="card invite-hero">
-          <div class="card__eyebrow">РЕФЕРАЛЬНАЯ ПРОГРАММА</div>
-          <div class="card__title">15% с дохода друзей</div>
-          <p class="card__text">
-            Начисляем 15% от наград приглашённых пользователей после проверки их заданий.
-          </p>
-          <div class="invite-box">
-            <input class="input" id="inviteLinkInput" type="text" readonly value="https://t.me/KronoStarsBot?start=ref_0" />
-            <button class="btn btn--secondary" id="copyInviteBtn" type="button">Копировать</button>
-          </div>
-          <button class="btn btn--gold btn--full" id="shareInviteBtn" type="button">Поделиться ссылкой</button>
-        </div>
-
-        <div class="card" id="friendsEmpty">
-          <div class="empty-state">
-            <div class="empty-state__icon">✦</div>
-            <div class="empty-state__title">Пока никого нет</div>
-            <div class="empty-state__text">Выдаём 15% с дохода приглашённого друга.</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Топ -->
-      <section class="view hidden" id="view-top" aria-label="Топ">
-        <div class="card">
-          <div class="top-user-rank num-tabular" id="topUserRank">Ваше место появится после первого задания</div>
-          <div class="top-podium">
-            <div class="podium-card podium-card--locked">
-              <div class="podium-card__place">#2</div>
-              <div class="podium-card__lock">🔒</div>
-              <div class="podium-card__pts">—</div>
-            </div>
-            <div class="podium-card podium-card--first podium-card--locked">
-              <div class="podium-card__place">👑 #1</div>
-              <div class="podium-card__lock">🔒</div>
-              <div class="podium-card__pts">—</div>
-            </div>
-            <div class="podium-card podium-card--locked">
-              <div class="podium-card__place">#3</div>
-              <div class="podium-card__lock">🔒</div>
-              <div class="podium-card__pts">—</div>
-            </div>
-          </div>
-          <div class="empty-state">
-            <div class="empty-state__title">Сезон только стартовал</div>
-            <div class="empty-state__text">Закрой задания в партнёрских каналах, чтобы занять место в топе.</div>
-          </div>
-          <div class="history-list top-list" id="topList"></div>
-        </div>
-      </section>
-
-      <!-- Профиль -->
-      <section class="view hidden" id="view-profile" aria-label="Профиль">
-        <div class="profile-stats">
-          <div class="card stat">
-            <div class="stat__label">Серия дней</div>
-            <div class="stat__value num-tabular" id="streakValue">0</div>
-          </div>
-          <div class="card stat">
-            <div class="stat__label">История заданий</div>
-            <div class="stat__value num-tabular" id="completedCount">0</div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card__title">История заданий</div>
-          <div class="history-list" id="historyList">
-            <div class="empty-state__text">Завершённых заданий пока нет.</div>
-          </div>
-        </div>
-
-        <div class="card hidden" id="adminEntryCard">
-          <div class="card__title">Управление</div>
-          <button class="btn btn--secondary btn--full" id="openAdminBtn" type="button">Открыть админку</button>
-        </div>
-      </section>
-
-      <!-- Админка -->
-      <section class="view hidden" id="view-admin" aria-label="Админка">
-        <div class="card">
-          <div class="admin-head">
-            <div class="card__title">Админ-панель</div>
-            <button class="btn btn--ghost" id="backFromAdminBtn" type="button">← Назад</button>
-          </div>
-
-          <form class="admin-search" id="adminSearchForm">
-            <label class="field-label" for="adminUserIdInput">Профиль по user_id</label>
-            <div class="admin-search__row">
-              <input
-                class="input num-tabular"
-                id="adminUserIdInput"
-                type="number"
-                inputmode="numeric"
-                placeholder="Например, 123456789"
-                required
-              />
-              <button class="btn btn--secondary" id="adminSearchBtn" type="submit">Найти</button>
-            </div>
-          </form>
-
-          <div class="admin-user-card hidden" id="adminUserCard">
-            <div class="admin-user-card__row">
-              <span>ID пользователя</span>
-              <strong class="num-tabular" id="adminTargetId">—</strong>
-            </div>
-            <div class="admin-user-card__row">
-              <span>Текущий баланс</span>
-              <strong class="num-tabular" id="adminTargetBalance">0 ★</strong>
-            </div>
-            <div class="admin-user-card__row">
-              <span>Выполнено заданий</span>
-              <strong class="num-tabular" id="adminTargetDone">0</strong>
-            </div>
-
-            <div class="admin-grant">
-              <label class="field-label" for="adminDeltaInput">Изменение баланса (★)</label>
-              <input
-                class="input num-tabular"
-                id="adminDeltaInput"
-                type="number"
-                step="1"
-                value="10"
-              />
-              <button class="btn btn--gold btn--full" id="adminPrepareGrantBtn" type="button">
-                Выдать баланс
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="admin-head">
-            <div class="card__title">Статистика и лог</div>
-            <button class="btn btn--ghost" id="refreshStatsBtn" type="button">Обновить</button>
-          </div>
-          <div class="audit-list" id="auditList">
-            <div class="empty-state__text">Записей пока нет.</div>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <nav class="bottom-nav" aria-label="Навигация">
-      <button class="nav-btn nav-btn--active" data-view="tasks" type="button">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 11L11 13L15.5 8.5M5 4H19A2 2 0 0 1 21 6V18A2 2 0 0 1 19 20H5A2 2 0 0 1 3 18V6A2 2 0 0 1 5 4Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <span>Задания</span>
-      </button>
-      <button class="nav-btn" data-view="friends" type="button">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M16 19C16 16.8 13.8 15 11 15C8.2 15 6 16.8 6 19M18 15.5C19.7 16 21 17.3 21 19M11 12A3 3 0 1 0 11 6A3 3 0 0 0 11 12ZM17 12A2.5 2.5 0 1 0 17 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <span>Друзья</span>
-      </button>
-      <button class="nav-btn" data-view="top" type="button">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M8 21H16M12 17V21M6 4H18V9A6 6 0 0 1 6 9V4ZM6 6H3.5A1.5 1.5 0 0 0 2 7.5C2 9.7 3.8 11 6 11M18 6H20.5A1.5 1.5 0 0 1 22 7.5C22 9.7 20.2 11 18 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <span>Топ</span>
-      </button>
-      <button class="nav-btn" data-view="profile" type="button">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 12A4 4 0 1 0 12 4A4 4 0 0 0 12 12ZM5 20C5 17.2 8.1 15 12 15C15.9 15 19 17.2 19 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <span>Профиль</span>
-      </button>
-    </nav>
-  </div>
-
-  <!-- Модалка подтверждения начисления -->
-  <div class="modal-backdrop hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal">
-      <div class="modal__title" id="modalTitle">Подтвердите начисление</div>
-      <div class="modal__rows num-tabular">
-        <div><span>user_id</span><strong id="modalUserId">—</strong></div>
-        <div><span>Текущий баланс</span><strong id="modalCurrentBalance">0 ★</strong></div>
-        <div><span>Изменение</span><strong id="modalDelta">0 ★</strong></div>
-        <div><span>Новый баланс</span><strong id="modalNextBalance">0 ★</strong></div>
-      </div>
-      <div class="modal__actions">
-        <button class="btn btn--secondary" id="modalCancelBtn" type="button">Отмена</button>
-        <button class="btn btn--gold" id="modalConfirmBtn" type="button">Подтвердить</button>
-      </div>
+    <div class="brand-hero">
+      <span class="brand-hero__star">★</span>
+      <span>KRONO STARS</span>
     </div>
+
+    <!-- ЗАДАНИЯ -->
+    <section class="view" id="view-tasks">
+      <div class="card balance-card">
+        <div class="pill-label">Доступный баланс</div>
+        <div class="balance-big num-tabular" id="availableBalance">0 ★</div>
+        <div class="hold-pill num-tabular">В холде: <span id="holdBalanceInline">0 ★</span></div>
+        <div class="balance-actions">
+          <button class="btn btn--gold" id="withdrawBtn" type="button">Вывести</button>
+          <button class="btn btn--dark" id="inviteFromTasksBtn" type="button">Позвать друга</button>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>Задания</h2>
+        <span class="muted-note num-tabular" id="availableTasksCount">0 доступно</span>
+      </div>
+
+      <div class="filter-row" id="taskFilters">
+        <button class="chip chip--active" data-filter="all" type="button">Все</button>
+        <button class="chip" data-filter="new" type="button">Новые</button>
+        <button class="chip" data-filter="pending" type="button">На проверке</button>
+        <button class="chip" data-filter="hold" type="button">В холде</button>
+        <button class="chip" data-filter="done" type="button">Готово</button>
+      </div>
+
+      <div class="stack" id="taskList"></div>
+    </section>
+
+    <!-- ДРУЗЬЯ -->
+    <section class="view hidden" id="view-friends">
+      <div class="card">
+        <h2 class="card-heading">Рефералы</h2>
+        <div class="grid-2">
+          <div class="mini-stat">
+            <div class="mini-stat__val num-tabular" id="refFriendsCount">0</div>
+            <div class="mini-stat__lbl">Друзей</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat__val num-tabular" id="refBonusTotal">+0 ★</div>
+            <div class="mini-stat__lbl">Бонусы (15%)</div>
+          </div>
+        </div>
+        <div class="ref-link-box num-tabular" id="refLinkText">https://t.me/KronoStarsBot?start=ref_0</div>
+        <div class="grid-2">
+          <button class="btn btn--gold" id="shareRefBtn" type="button">Поделиться</button>
+          <button class="btn btn--dark" id="copyRefBtn" type="button">Копировать</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2>Приглашённые</h2>
+          <span class="gold-note num-tabular" id="invitedCountLabel">0 друзей</span>
+        </div>
+        <div class="empty-box" id="invitedList">Приглашённых друзей пока нет</div>
+      </div>
+    </section>
+
+    <!-- ТОП -->
+    <section class="view hidden" id="view-top">
+      <div class="filter-row" id="topPeriodFilters">
+        <button class="chip chip--active" data-period="all" type="button">За всё время</button>
+        <button class="chip" data-period="week" type="button">За неделю</button>
+      </div>
+      <div class="card">
+        <div class="empty-box" id="leaderboardBox">Рейтинг пока пуст</div>
+      </div>
+    </section>
+
+    <!-- ПРОФИЛЬ + АДМИНКА -->
+    <section class="view hidden" id="view-profile">
+      <div class="card profile-head">
+        <div class="avatar" id="profileAvatar">T</div>
+        <div>
+          <div class="profile-name" id="profileName">Пользователь</div>
+          <div class="role-badge hidden" id="adminRoleBadge">★ Администратор</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <span class="muted-note">Прогресс уровня</span>
+          <span class="num-tabular" id="levelProgressText">0 / 3 000 ★</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-bar__fill" id="levelProgressFill" style="width: 0%"></div>
+        </div>
+
+        <div class="grid-2 stats-grid">
+          <div class="stat-box">
+            <div class="stat-box__lbl">В холде</div>
+            <div class="stat-box__val num-tabular" id="statHold">0 ★</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box__lbl">Всего</div>
+            <div class="stat-box__val num-tabular" id="statTotal">0 ★</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box__lbl">Выполнено</div>
+            <div class="stat-box__val num-tabular" id="statDone">0 заданий</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box__lbl">Страйки</div>
+            <div class="stat-box__val num-tabular" id="statStreak">0 / 3</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-heading">Заявки на вывод</h3>
+        <div class="empty-box" id="withdrawalsBox">Заявок на вывод пока нет</div>
+      </div>
+
+      <div class="card hidden" id="adminPanelCard">
+        <h3 class="admin-title">Админ-панель (<span id="adminHandle">@Tretyi23</span>)</h3>
+        <button class="btn btn--dark btn--full" id="adminRefreshBtn" type="button">Обновить статистику</button>
+
+        <div class="info-box num-tabular" id="adminStatsBox">
+          <div>Онлайн (5м): <span id="adminOnline">0</span></div>
+          <div>Всего игроков: <span id="adminTotalUsers">0</span></div>
+        </div>
+
+        <div class="grid-2">
+          <input class="input" id="adminLookupInput" type="text" placeholder="Профиль: user_id или @..." />
+          <button class="btn btn--dark" id="adminFindBtn" type="button">Найти</button>
+        </div>
+
+        <div class="grid-2">
+          <input class="input num-tabular" id="adminTaskIdInput" type="number" value="1" placeholder="ID задания" />
+          <button class="btn btn--dark" id="adminCompletionsBtn" type="button">Выполнения</button>
+        </div>
+
+        <input class="input" id="adminGrantUserInput" type="text" placeholder="user_id или username (пусто = ты)" />
+        <input class="input num-tabular" id="adminGrantBalanceInput" type="number" placeholder="Новый баланс звёзд" />
+        <button class="btn btn--gold btn--full" id="adminGrantBtn" type="button">Выдать баланс</button>
+
+        <h4 class="sub-heading">Ожидают одобрения</h4>
+        <div class="empty-box" id="adminPendingBox">Нет заявок на модерации</div>
+        <div class="stack" id="adminOutputBox"></div>
+      </div>
+
+      <div class="card links-card">
+        <a class="link-row" id="channelLink" href="https://t.me/krono_stars_channel" target="_blank" rel="noopener">
+          <span>📣 Наш канал</span>
+          <span>›</span>
+        </a>
+        <button class="link-row link-row--btn" id="faqBtn" type="button">
+          <span>? Поддержка & FAQ</span>
+          <span>›</span>
+        </button>
+      </div>
+    </section>
   </div>
 
-  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  <nav class="bottom-nav">
+    <button class="nav-item nav-item--active" data-view="tasks" type="button">
+      <span>☑</span>
+      <small>Задания</small>
+    </button>
+    <button class="nav-item" data-view="friends" type="button">
+      <span>👥</span>
+      <small>Друзья</small>
+    </button>
+    <button class="nav-item" data-view="top" type="button">
+      <span>🏆</span>
+      <small>Топ</small>
+    </button>
+    <button class="nav-item" data-view="profile" type="button">
+      <span>👤</span>
+      <small>Профиль</small>
+    </button>
+  </nav>
 
+  <div class="toast hidden" id="toast"></div>
   <script src="./app.js"></script>
 </body>
 </html>
