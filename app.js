@@ -13,80 +13,37 @@ const state = {
   isAdmin: false,
   balance: 0,
   streak: 0,
-  history: [],
+  refCount: 0,
+  refEarned: 0,
   tasks: [],
+  history: [],
+  adminStats: null,
   filter: "all",
-  activeView: "tasks",
   adminTarget: null,
-  busyKeys: new Set(),
+  busy: new Set(),
 };
 
-const el = {
-  brandHeader: document.getElementById("brandHeader"),
-  sectionTitle: document.getElementById("sectionTitle"),
-  headerBalance: document.getElementById("headerBalance"),
-  heroBalance: document.getElementById("heroBalance"),
-  goalText: document.getElementById("goalText"),
-  goalFill: document.getElementById("goalFill"),
-  onboardingBox: document.getElementById("onboardingBox"),
-  taskList: document.getElementById("taskList"),
-  countAll: document.getElementById("countAll"),
-  countPending: document.getElementById("countPending"),
-  countDone: document.getElementById("countDone"),
-  inviteLinkInput: document.getElementById("inviteLinkInput"),
-  copyInviteBtn: document.getElementById("copyInviteBtn"),
-  shareInviteBtn: document.getElementById("shareInviteBtn"),
-  streakValue: document.getElementById("streakValue"),
-  completedCount: document.getElementById("completedCount"),
-  historyList: document.getElementById("historyList"),
-  adminEntryCard: document.getElementById("adminEntryCard"),
-  openAdminBtn: document.getElementById("openAdminBtn"),
-  backFromAdminBtn: document.getElementById("backFromAdminBtn"),
-  adminSearchForm: document.getElementById("adminSearchForm"),
-  adminUserIdInput: document.getElementById("adminUserIdInput"),
-  adminSearchBtn: document.getElementById("adminSearchBtn"),
-  adminUserCard: document.getElementById("adminUserCard"),
-  adminTargetId: document.getElementById("adminTargetId"),
-  adminTargetBalance: document.getElementById("adminTargetBalance"),
-  adminTargetDone: document.getElementById("adminTargetDone"),
-  adminDeltaInput: document.getElementById("adminDeltaInput"),
-  adminPrepareGrantBtn: document.getElementById("adminPrepareGrantBtn"),
-  refreshStatsBtn: document.getElementById("refreshStatsBtn"),
-  auditList: document.getElementById("auditList"),
-  confirmModal: document.getElementById("confirmModal"),
-  modalUserId: document.getElementById("modalUserId"),
-  modalCurrentBalance: document.getElementById("modalCurrentBalance"),
-  modalDelta: document.getElementById("modalDelta"),
-  modalNextBalance: document.getElementById("modalNextBalance"),
-  modalCancelBtn: document.getElementById("modalCancelBtn"),
-  modalConfirmBtn: document.getElementById("modalConfirmBtn"),
-  toast: document.getElementById("toast"),
-};
+const $ = (id) => document.getElementById(id);
+const fmtStars = (n) => `${Number(n || 0).toLocaleString("ru-RU")} ★`;
+const headers = () => ({
+  "Content-Type": "application/json",
+  "X-Telegram-Init-Data": state.initData,
+  "X-User-Id": String(state.userId),
+});
 
 let toastTimer = null;
-function showToast(message) {
-  el.toast.textContent = message;
-  el.toast.classList.remove("hidden");
+function showToast(msg) {
+  const el = $("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove("hidden");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.toast.classList.add("hidden"), 3600);
-}
-
-function formatStars(n) {
-  return `${Number(n || 0).toLocaleString("ru-RU")} ★`;
-}
-
-function apiHeaders() {
-  return {
-    "Content-Type": "application/json",
-    "X-Telegram-Init-Data": state.initData,
-    "X-User-Id": String(state.userId),
-  };
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
 }
 
 function setView(viewName) {
-  state.activeView = viewName;
   document.querySelectorAll(".view").forEach((v) => v.classList.add("hidden"));
-  document.getElementById(`view-${viewName}`)?.classList.remove("hidden");
+  $(`view-${viewName}`)?.classList.remove("hidden");
 
   const titles = {
     friends: "Друзья",
@@ -94,180 +51,175 @@ function setView(viewName) {
     profile: "Профиль",
     admin: "Админка",
   };
-  const showBrand = viewName === "tasks";
-  el.brandHeader.classList.toggle("hidden", !showBrand);
-  el.sectionTitle.classList.toggle("hidden", showBrand);
-  el.sectionTitle.textContent = titles[viewName] || "";
-
+  $("brandHeader")?.classList.toggle("hidden", viewName !== "tasks");
+  if ($("sectionTitle")) {
+    $("sectionTitle").classList.toggle("hidden", viewName === "tasks");
+    $("sectionTitle").textContent = titles[viewName] || "";
+  }
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.classList.toggle("nav-btn--active", btn.dataset.view === viewName);
   });
 }
 
 function renderBalance() {
-  el.headerBalance.textContent = formatStars(state.balance);
-  el.heroBalance.textContent = formatStars(state.balance);
-  el.goalText.textContent = `${Number(state.balance).toLocaleString("ru-RU")} / ${GOAL_STARS.toLocaleString("ru-RU")} ★`;
-  const pct = Math.min(100, Math.round((state.balance / GOAL_STARS) * 100));
-  el.goalFill.style.width = `${pct}%`;
-  el.onboardingBox.classList.toggle("hidden", state.balance > 0);
+  if ($("headerBalance")) $("headerBalance").textContent = fmtStars(state.balance);
+  if ($("heroBalance")) $("heroBalance").textContent = fmtStars(state.balance);
+  if ($("goalText")) {
+    $("goalText").textContent = `${Number(state.balance).toLocaleString("ru-RU")} / ${GOAL_STARS.toLocaleString("ru-RU")} ★`;
+  }
+  if ($("goalFill")) {
+    const pct = Math.min(100, Math.round((state.balance / GOAL_STARS) * 100));
+    $("goalFill").style.width = `${pct}%`;
+  }
+  $("onboardingBox")?.classList.toggle("hidden", state.balance > 0);
 }
 
 function renderTasks() {
-  const pendingCount = state.tasks.filter((t) => t.status === "pending").length;
-  const doneCount = state.tasks.filter((t) => t.status === "done").length;
+  const list = state.tasks;
+  if ($("countAll")) $("countAll").textContent = list.length;
+  if ($("countPending")) $("countPending").textContent = list.filter((t) => t.status === "pending").length;
+  if ($("countDone")) $("countDone").textContent = list.filter((t) => t.status === "done").length;
 
-  el.countAll.textContent = state.tasks.length;
-  el.countPending.textContent = pendingCount;
-  el.countDone.textContent = doneCount;
-
-  const filtered = state.tasks.filter((t) => {
-    if (state.filter === "pending") return t.status === "pending";
-    if (state.filter === "done") return t.status === "done";
-    return true;
-  });
-
+  const filtered = list.filter((t) => state.filter === "all" || t.status === state.filter);
+  const box = $("taskList");
+  if (!box) return;
   if (!filtered.length) {
-    el.taskList.innerHTML = `<div class="card empty-state"><div class="empty-state__text">В этом разделе пока нет заданий.</div></div>`;
+    box.innerHTML = `<div class="card empty-state"><div class="empty-state__text">В этом разделе пока нет заданий.</div></div>`;
     return;
   }
 
-  el.taskList.innerHTML = "";
-  for (const task of filtered) {
-    const reward = Number(task.reward || 0);
-    const isZeroReward = reward <= 0;
-    const card = document.createElement("div");
-    card.className = "task-card";
+  box.innerHTML = filtered
+    .map((t) => {
+      const reward = Number(t.reward || 0);
+      const isOwn = Boolean(t.is_own) || reward <= 0;
+      const busy = state.busy.has(t.id);
 
-    let statusText = isZeroReward ? "Без награды" : "Доступно";
-    let statusClass = isZeroReward ? "task-row__status--muted" : "";
-    if (task.status === "done") {
-      statusText = "Готово";
-      statusClass = "task-row__status--done";
-    } else if (task.status === "pending") {
-      statusText = "На проверке";
-      statusClass = "task-row__status--pending";
-    }
+      let statusText = isOwn ? "Канал" : "Доступно";
+      let statusClass = isOwn ? "task-row__status--muted" : "";
+      if (t.status === "done") {
+        statusText = "Готово";
+        statusClass = "task-row__status--done";
+      } else if (t.status === "pending") {
+        statusText = "На проверке";
+        statusClass = "task-row__status--pending";
+      }
 
-    const busy = state.busyKeys.has(`task:${task.id}`);
-    let actionHtml = `<button class="btn btn--gold" data-action="do" data-id="${task.id}" ${busy ? "disabled" : ""}>Выполнить</button>`;
-    if (isZeroReward && task.status !== "done") {
-      actionHtml = `<button class="btn btn--secondary" data-action="do" data-id="${task.id}" ${busy ? "disabled" : ""}>Открыть канал</button>`;
-    } else if (task.status === "pending") {
-      actionHtml = `<button class="btn btn--gold" data-action="check" data-id="${task.id}" ${busy ? "disabled" : ""}>Проверить</button>`;
-    } else if (task.status === "done") {
-      actionHtml = `<button class="btn btn--secondary" disabled>Получено</button>`;
-    }
+      const rewardHtml = isOwn
+        ? `<span class="task-card__reward task-card__reward--zero">Без награды</span>`
+        : `<span class="task-card__reward num-tabular">+${reward.toLocaleString("ru-RU")} ★</span>`;
 
-    const rewardHtml = isZeroReward
-      ? `<span class="task-card__reward task-card__reward--zero">Награда не задана</span>`
-      : `<span class="task-card__reward num-tabular">+${reward.toLocaleString("ru-RU")} ★</span>`;
+      let actionHtml = `<button class="btn ${isOwn ? "btn--secondary" : "btn--gold"}" data-act="do" data-id="${t.id}" ${busy ? "disabled" : ""}>${isOwn ? "Открыть" : "Выполнить"}</button>`;
+      if (t.status === "pending") {
+        actionHtml = `<button class="btn btn--gold" data-act="check" data-id="${t.id}" ${busy ? "disabled" : ""}>Проверить</button>`;
+      } else if (t.status === "done") {
+        actionHtml = `<button class="btn btn--secondary" disabled>Получено</button>`;
+      }
 
-    card.innerHTML = `
-      <div class="task-row">
-        <div class="task-row__title" title="${task.title}">${task.title}</div>
-        <span class="task-row__status ${statusClass}">${statusText}</span>
-      </div>
-      <div class="task-card__footer">
-        ${rewardHtml}
-        ${actionHtml}
-      </div>
-    `;
-    el.taskList.appendChild(card);
-  }
-}
-
-function renderProfile() {
-  el.streakValue.textContent = state.streak;
-  el.completedCount.textContent = state.history.length;
-  el.adminEntryCard.classList.toggle("hidden", !state.isAdmin);
-
-  if (!state.history.length) {
-    el.historyList.innerHTML = `<div class="empty-state__text">Завершённых заданий пока нет.</div>`;
-    return;
-  }
-  el.historyList.innerHTML = state.history
-    .map((item) => `<div class="audit-item num-tabular">${item.title} — +${item.reward} ★</div>`)
+      return `
+        <div class="task-card">
+          <div class="task-row">
+            <div class="task-row__title">${t.title}</div>
+            <span class="task-row__status ${statusClass}">${statusText}</span>
+          </div>
+          <div class="task-card__footer">${rewardHtml}${actionHtml}</div>
+        </div>
+      `;
+    })
     .join("");
 }
 
+function renderProfile() {
+  if ($("streakValue")) $("streakValue").textContent = state.streak;
+  if ($("completedCount")) $("completedCount").textContent = state.history.length;
+  $("adminEntryCard")?.classList.toggle("hidden", !state.isAdmin);
+
+  if ($("historyList")) {
+    $("historyList").innerHTML = state.history.length
+      ? state.history
+          .map((h) => `<div class="audit-item num-tabular">${h.title} — ${h.is_own || !h.reward ? "без награды" : `+${h.reward} ★`}</div>`)
+          .join("")
+      : `<div class="empty-state__text">Завершённых заданий пока нет.</div>`;
+  }
+
+  if ($("friendsEmpty")) {
+    $("friendsEmpty").innerHTML = state.refCount
+      ? `<div class="empty-state"><div class="empty-state__title">Друзей: ${state.refCount}</div><div class="empty-state__text num-tabular">15% с дохода: ${fmtStars(state.refEarned)}</div></div>`
+      : `<div class="empty-state"><div class="empty-state__icon">✦</div><div class="empty-state__title">Пока никого нет</div><div class="empty-state__text">Выдаём 15% с дохода приглашённого друга.</div></div>`;
+  }
+}
+
 async function bootstrap() {
-  el.inviteLinkInput.value = `https://t.me/KronoStarsBot?start=ref_${state.userId}`;
+  if ($("inviteLinkInput")) {
+    $("inviteLinkInput").value = `https://t.me/KronoStarsBot?start=ref_${state.userId}`;
+  }
   try {
-    const res = await fetch(`${API_BASE}/bootstrap`, { headers: apiHeaders() });
+    const res = await fetch(`${API_BASE}/bootstrap`, { headers: headers() });
     if (!res.ok) throw new Error("bootstrap failed");
-    const data = await res.json();
-    state.isAdmin = Boolean(data.is_admin);
-    state.balance = Number(data.balance || 0);
-    state.streak = Number(data.streak || 0);
-    state.tasks = data.tasks || [];
-    state.history = data.history || [];
+    const d = await res.json();
+    state.isAdmin = Boolean(d.is_admin);
+    state.balance = Number(d.balance || 0);
+    state.streak = Number(d.streak || 0);
+    state.refCount = Number(d.ref_count || 0);
+    state.refEarned = Number(d.ref_earned || 0);
+    state.tasks = d.tasks || [];
+    state.history = d.history || [];
+    state.adminStats = d.admin_stats || null;
   } catch {
     state.tasks = [
-      { id: 1, title: "Подписка на Krono Stars Канал", reward: 100, url: "https://t.me/krono_stars_channel", status: "available" },
-      { id: 99, title: "Тестовое задание", reward: 0, url: "", status: "available" },
+      { id: 1, title: "Krono Stars Канал", reward: 0, url: "https://t.me/krono_stars_channel", is_own: 1, status: "available" },
+      { id: 2, title: "Партнёрский канал", reward: 1, url: "https://t.me/krono_stars_channel", is_own: 0, status: "available" },
     ];
   }
   renderBalance();
   renderTasks();
   renderProfile();
 }
-async function handleTaskAction(taskId, action) {
-  const key = `task:${taskId}`;
-  if (state.busyKeys.has(key)) return;
-  const task = state.tasks.find((t) => t.id === taskId);
-  if (!task || task.status === "done") return;
+$("taskList")?.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const id = Number(btn.dataset.id);
+  const act = btn.dataset.act;
+  const task = state.tasks.find((x) => x.id === id);
+  if (!task || state.busy.has(id)) return;
 
-  state.busyKeys.add(key);
+  state.busy.add(id);
   renderTasks();
-
   try {
-    if (action === "do") {
-      if (task.url && tg?.openTelegramLink) {
-        tg.openTelegramLink(task.url);
-      } else if (task.url) {
-        window.open(task.url, "_blank", "noopener,noreferrer");
+    if (act === "do") {
+      if (task.url) {
+        tg?.openTelegramLink ? tg.openTelegramLink(task.url) : window.open(task.url, "_blank", "noopener,noreferrer");
       }
       await fetch(`${API_BASE}/tasks/start`, {
         method: "POST",
-        headers: apiHeaders(),
-        body: JSON.stringify({ task_id: taskId }),
+        headers: headers(),
+        body: JSON.stringify({ task_id: id }),
       });
       task.status = "pending";
-      showToast("Перейдите в канал и нажмите «Проверить»");
-    } else if (action === "check") {
+      showToast("Вернитесь и нажмите «Проверить»");
+    } else {
       const res = await fetch(`${API_BASE}/tasks/check`, {
         method: "POST",
-        headers: apiHeaders(),
-        body: JSON.stringify({ task_id: taskId }),
+        headers: headers(),
+        body: JSON.stringify({ task_id: id }),
       });
-      const data = await res.json();
-      if (res.ok && data.status === "done") {
+      const d = await res.json();
+      if (res.ok && d.status === "done") {
         task.status = "done";
-        const reward = Math.max(0, Number(task.reward || 0));
-        state.balance = Number(data.balance ?? state.balance + reward);
-        if (reward > 0) {
-          state.history.unshift({ title: task.title, reward });
-        }
+        state.balance = Number(d.balance ?? state.balance);
+        state.history.unshift({ title: task.title, reward: task.reward, is_own: task.is_own });
         renderBalance();
         renderProfile();
-        showToast(data.message || `Начислено +${reward} ★`);
+        showToast(d.message || "Готово");
       } else {
-        showToast(data.message || "Подписка пока не подтверждена");
+        showToast(d.message || "Подписка пока не подтверждена");
       }
     }
   } catch {
     showToast("Ошибка сети, попробуйте снова");
   } finally {
-    state.busyKeys.delete(key);
+    state.busy.delete(id);
     renderTasks();
   }
-}
-
-el.taskList.addEventListener("click", (e) => {
-  const btn = e.target.closest("button[data-action]");
-  if (!btn) return;
-  handleTaskAction(Number(btn.dataset.id), btn.dataset.action);
 });
 
 document.querySelectorAll(".filter-bar .chip").forEach((chip) => {
@@ -283,120 +235,92 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => setView(btn.dataset.view));
 });
 
-el.copyInviteBtn.addEventListener("click", async () => {
-  el.copyInviteBtn.disabled = true;
+$("copyInviteBtn")?.addEventListener("click", async () => {
   try {
-    await navigator.clipboard.writeText(el.inviteLinkInput.value);
+    await navigator.clipboard.writeText($("inviteLinkInput").value);
     showToast("Ссылка скопирована");
   } catch {
     showToast("Не удалось скопировать");
-  } finally {
-    el.copyInviteBtn.disabled = false;
   }
 });
 
-el.shareInviteBtn.addEventListener("click", () => {
-  const text = encodeURIComponent("Зарабатывай звёзды в Krono Stars:");
-  const url = encodeURIComponent(el.inviteLinkInput.value);
+$("shareInviteBtn")?.addEventListener("click", () => {
+  const text = encodeURIComponent("Krono Stars — 15% с дохода друзей:");
+  const url = encodeURIComponent($("inviteLinkInput")?.value || "");
   const shareUrl = `https://t.me/share/url?url=${url}&text=${text}`;
-  if (tg?.openTelegramLink) tg.openTelegramLink(shareUrl);
-  else window.open(shareUrl, "_blank", "noopener,noreferrer");
+  tg?.openTelegramLink ? tg.openTelegramLink(shareUrl) : window.open(shareUrl, "_blank", "noopener,noreferrer");
 });
 
-el.openAdminBtn.addEventListener("click", () => {
+$("openAdminBtn")?.addEventListener("click", () => {
   setView("admin");
   loadAudit();
 });
-el.backFromAdminBtn.addEventListener("click", () => setView("profile"));
+$("backFromAdminBtn")?.addEventListener("click", () => setView("profile"));
 
-el.adminSearchForm.addEventListener("submit", async (e) => {
+$("adminSearchForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const targetId = Number(el.adminUserIdInput.value);
+  const targetId = Number($("adminUserIdInput")?.value);
   if (!targetId) return;
-  el.adminSearchBtn.disabled = true;
-  try {
-    const res = await fetch(`${API_BASE}/admin/users/${targetId}`, { headers: apiHeaders() });
-    const data = await res.json();
-    if (!res.ok) {
-      showToast(data.detail || "Пользователь не найден");
-      return;
-    }
-    state.adminTarget = data;
-    el.adminTargetId.textContent = data.user_id;
-    el.adminTargetBalance.textContent = formatStars(data.balance);
-    el.adminTargetDone.textContent = data.completed_count;
-    el.adminUserCard.classList.remove("hidden");
-  } finally {
-    el.adminSearchBtn.disabled = false;
-  }
+  const res = await fetch(`${API_BASE}/admin/users/${targetId}`, { headers: headers() });
+  const d = await res.json();
+  if (!res.ok) return showToast(d.detail || "Пользователь не найден");
+  state.adminTarget = d;
+  $("adminTargetId").textContent = d.user_id;
+  $("adminTargetBalance").textContent = fmtStars(d.balance);
+  $("adminTargetDone").textContent = d.completed_count;
+  $("adminUserCard")?.classList.remove("hidden");
 });
 
-el.adminPrepareGrantBtn.addEventListener("click", () => {
+$("adminPrepareGrantBtn")?.addEventListener("click", () => {
   if (!state.adminTarget) return;
-  const delta = Number(el.adminDeltaInput.value || 0);
-  if (!delta) {
-    showToast("Укажите ненулевое значение");
-    return;
-  }
-  el.modalUserId.textContent = state.adminTarget.user_id;
-  el.modalCurrentBalance.textContent = formatStars(state.adminTarget.balance);
-  el.modalDelta.textContent = `${delta > 0 ? "+" : ""}${delta} ★`;
-  el.modalNextBalance.textContent = formatStars(Math.max(0, state.adminTarget.balance + delta));
-  el.confirmModal.classList.remove("hidden");
+  const delta = Number($("adminDeltaInput")?.value || 0);
+  if (!delta) return showToast("Укажите ненулевое значение");
+  $("modalUserId").textContent = state.adminTarget.user_id;
+  $("modalCurrentBalance").textContent = fmtStars(state.adminTarget.balance);
+  $("modalDelta").textContent = `${delta > 0 ? "+" : ""}${delta} ★`;
+  $("modalNextBalance").textContent = fmtStars(Math.max(0, state.adminTarget.balance + delta));
+  $("confirmModal")?.classList.remove("hidden");
 });
 
-el.modalCancelBtn.addEventListener("click", () => el.confirmModal.classList.add("hidden"));
+$("modalCancelBtn")?.addEventListener("click", () => $("confirmModal")?.classList.add("hidden"));
 
-el.modalConfirmBtn.addEventListener("click", async () => {
+$("modalConfirmBtn")?.addEventListener("click", async () => {
   if (!state.adminTarget) return;
-  const delta = Number(el.adminDeltaInput.value || 0);
-  el.modalConfirmBtn.disabled = true;
-  try {
-    const res = await fetch(`${API_BASE}/admin/balance`, {
-      method: "POST",
-      headers: apiHeaders(),
-      body: JSON.stringify({ user_id: state.adminTarget.user_id, delta }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      showToast(data.detail || "Ошибка начисления");
-      return;
-    }
-    state.adminTarget.balance = Number(data.balance);
-    el.adminTargetBalance.textContent = formatStars(state.adminTarget.balance);
-    if (state.adminTarget.user_id === state.userId) {
-      state.balance = state.adminTarget.balance;
-      renderBalance();
-    }
-    el.confirmModal.classList.add("hidden");
-    showToast("Баланс обновлён");
-    await loadAudit();
-  } finally {
-    el.modalConfirmBtn.disabled = false;
+  const delta = Number($("adminDeltaInput")?.value || 0);
+  const res = await fetch(`${API_BASE}/admin/balance`, {
+    method: "POST",
+    headers: headers(),
+    body: JSON.stringify({ user_id: state.adminTarget.user_id, delta }),
+  });
+  const d = await res.json();
+  if (!res.ok) return showToast(d.detail || "Ошибка начисления");
+  state.adminTarget.balance = Number(d.balance);
+  $("adminTargetBalance").textContent = fmtStars(state.adminTarget.balance);
+  if (state.adminTarget.user_id === state.userId) {
+    state.balance = state.adminTarget.balance;
+    renderBalance();
   }
+  $("confirmModal")?.classList.add("hidden");
+  showToast("Баланс обновлён");
+  loadAudit();
 });
 
 async function loadAudit() {
-  try {
-    const res = await fetch(`${API_BASE}/admin/audit`, { headers: apiHeaders() });
-    if (!res.ok) return;
-    const rows = await res.json();
-    el.auditList.innerHTML = rows.length
-      ? rows.map((r) => `<div class="audit-item num-tabular">#${r.user_id}: ${r.delta > 0 ? "+" : ""}${r.delta} ★ → ${r.balance_after} ★</div>`).join("")
-      : `<div class="empty-state__text">Записей пока нет.</div>`;
-  } catch {
-    showToast("Не удалось обновить лог");
-  }
+  const res = await fetch(`${API_BASE}/admin/audit`, { headers: headers() });
+  if (!res.ok) return;
+  const rows = await res.json();
+  const statsLine = state.adminStats
+    ? `<div class="audit-item num-tabular">Пользователей: ${state.adminStats.users} · Выполнено: ${state.adminStats.done}</div>`
+    : "";
+  const listHtml = rows.length
+    ? rows.map((r) => `<div class="audit-item num-tabular">#${r.user_id}: ${r.delta > 0 ? "+" : ""}${r.delta} ★ → ${r.balance_after} ★</div>`).join("")
+    : `<div class="empty-state__text">Записей пока нет.</div>`;
+  if ($("auditList")) $("auditList").innerHTML = statsLine + listHtml;
 }
 
-el.refreshStatsBtn.addEventListener("click", async () => {
-  el.refreshStatsBtn.disabled = true;
-  try {
-    await loadAudit();
-    showToast("Статистика обновлена");
-  } finally {
-    el.refreshStatsBtn.disabled = false;
-  }
+$("refreshStatsBtn")?.addEventListener("click", () => {
+  loadAudit();
+  showToast("Статистика обновлена");
 });
 
 bootstrap();
