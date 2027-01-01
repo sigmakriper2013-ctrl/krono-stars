@@ -2,46 +2,136 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Krono Stars</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #070b14;
-      --card: #10192b;
-      --card-2: #162238;
-      --line: rgba(255,255,255,.1);
-      --text: #f3f6fc;
-      --muted: #98a6c0;
+      --bg-0: #050811;
+      --bg-1: #0b1220;
+      --card: rgba(15, 24, 42, 0.92);
+      --card-2: rgba(21, 33, 56, 0.95);
+      --line: rgba(245, 185, 66, 0.18);
+      --line-soft: rgba(255, 255, 255, 0.08);
+      --text: #f4f7fc;
+      --muted: #9aa8c3;
       --gold: #f5b942;
+      --gold-2: #d8961e;
+      --ink-gold: #171207;
       --ok: #34d399;
       --bad: #f87171;
     }
-    * { box-sizing: border-box; }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       color: var(--text);
-      padding: 16px 14px 88px;
+      background:
+        radial-gradient(circle at 50% -10%, rgba(245, 185, 66, 0.16), transparent 45%),
+        linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 65%);
+      padding: 14px 14px 92px;
+      overflow-x: hidden;
     }
+
+    .dots {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(circle at 12% 16%, rgba(245, 185, 66, 0.55) 0 3px, transparent 4px),
+        radial-gradient(circle at 86% 18%, rgba(125, 211, 252, 0.45) 0 3px, transparent 4px),
+        radial-gradient(circle at 24% 48%, rgba(255, 255, 255, 0.35) 0 2px, transparent 3px),
+        radial-gradient(circle at 78% 62%, rgba(248, 113, 113, 0.35) 0 2.5px, transparent 4px),
+        radial-gradient(circle at 52% 84%, rgba(245, 185, 66, 0.3) 0 2px, transparent 3px);
+      z-index: 0;
+    }
+
+    .wrap { position: relative; z-index: 1; max-width: 520px; margin: 0 auto; }
+
+    .edition {
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      color: var(--muted);
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line-soft);
+      margin-bottom: 14px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .brand-badge {
+      width: 34px; height: 34px;
+      border-radius: 11px;
+      display: grid; place-items: center;
+      background: rgba(245, 185, 66, 0.14);
+      border: 1px solid rgba(245, 185, 66, 0.45);
+      color: var(--gold);
+      font-size: 16px;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+    }
+
     .card {
       background: var(--card);
       border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 14px;
-      margin-bottom: 12px;
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
     }
-    .bal { font-size: 34px; font-weight: 800; margin: 6px 0; }
-    .muted { color: var(--muted); font-size: 13px; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .balance-box { text-align: center; padding: 6px 0 2px; }
+    .pill {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--line-soft);
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .balance-val {
+      font-size: 46px;
+      font-weight: 900;
+      margin: 10px 0 8px;
+      line-height: 1;
+    }
+    .hold-pill {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line-soft);
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
     button, a.btn {
-      border: 1px solid var(--line);
+      border: 1px solid var(--line-soft);
       background: var(--card-2);
       color: var(--text);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-weight: 600;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
@@ -49,112 +139,289 @@
       justify-content: center;
       gap: 6px;
     }
-    .btn-gold { background: var(--gold); color: #141414; border: none; }
-    .btn-ok { background: rgba(52,211,153,.18); border-color: var(--ok); color: var(--ok); }
-    .btn-bad { background: rgba(248,113,113,.18); border-color: var(--bad); color: var(--bad); }
-    .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #ffd166 0%, var(--gold) 55%, var(--gold-2) 100%);
+      color: var(--ink-gold);
+      border: none;
+    }
+
+    .btn-ok {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: var(--ok);
+    }
+
+    .btn-bad {
+      background: rgba(248, 113, 113, 0.16);
+      border-color: rgba(248, 113, 113, 0.55);
+      color: var(--bad);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin: 4px 2px 10px;
+    }
+    .section-head h2 { margin: 0; font-size: 20px; }
+    .muted { color: var(--muted); font-size: 13px; }
+
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
+    .chip {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      white-space: nowrap;
+      border: 1px solid var(--line-soft);
+      background: var(--card);
+      color: var(--text);
+    }
+    .chip.active { background: var(--gold); color: var(--ink-gold); border: none; font-weight: 800; }
+
     .item {
       background: var(--card-2);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 10px 12px;
-      margin-top: 8px;
+      border: 1px solid var(--line-soft);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
     }
+
+    .badge-warn {
+      background: rgba(245, 185, 66, 0.16);
+      color: var(--gold);
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .menu-link {
+      width: 100%;
+      justify-content: space-between;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--line-soft);
+      border-radius: 0;
+      padding: 14px 4px;
+      font-size: 15px;
+    }
+    .menu-link:last-child { border-bottom: none; }
+
     input {
       width: 100%;
       background: var(--card-2);
-      border: 1px solid var(--line);
-      border-radius: 12px;
+      border: 1px solid var(--line-soft);
+      border-radius: 14px;
       color: var(--text);
-      padding: 10px 12px;
-      margin-top: 8px;
+      padding: 12px 14px;
+      font-size: 14px;
     }
+
+    .admin-title { color: var(--gold); font-size: 20px; font-weight: 800; margin: 0 0 12px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 13, 0.78);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 40;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-1);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 18px;
+    }
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .preset-nft { grid-column: span 2; }
+
     .nav {
-      position: fixed; left: 0; right: 0; bottom: 0;
-      background: rgba(7,11,20,.95);
-      border-top: 1px solid var(--line);
-      display: grid; grid-template-columns: repeat(4, 1fr);
-      padding: 8px; gap: 6px;
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: rgba(7, 11, 20, 0.96);
+      border-top: 1px solid var(--line-soft);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      z-index: 30;
     }
-    .nav button.active { border-color: var(--gold); color: var(--gold); }
-    .hidden { display: none; }
+    .nav button {
+      background: transparent;
+      border: none;
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .nav button.active { color: var(--gold); }
+
     .toast {
-      position: fixed; left: 14px; right: 14px; bottom: 74px;
-      background: #1b2842; border: 1px solid var(--gold);
-      border-radius: 12px; padding: 10px 12px; text-align: center;
+      position: fixed;
+      left: 14px; right: 14px; bottom: 82px;
+      max-width: 520px;
+      margin: 0 auto;
+      background: #1a2740;
+      border: 1px solid var(--gold);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 11px 14px;
+      text-align: center;
+      font-size: 14px;
+      display: none;
       z-index: 50;
     }
+    .toast.open { display: block; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div id="tab-tasks">
-    <div class="card">
-      <div class="muted">Доступный баланс</div>
-      <div class="bal" id="balance">0 ★</div>
-      <div class="muted" id="hold">В холде: 0 ★</div>
-      <div class="presets">
-        <button onclick="withdraw(15, false)">15 ★</button>
-        <button onclick="withdraw(25, false)">25 ★</button>
-        <button onclick="withdraw(50, false)">50 ★</button>
-        <button onclick="withdraw(100, false)">100 ★</button>
-        <button class="btn-gold" style="grid-column: span 2" onclick="withdraw(500, true)">500 (NFT) · весь баланс 500+</button>
+  <div class="dots"></div>
+  <div class="wrap">
+    <div class="edition">WINTER EDITION · NEW YEAR</div>
+
+    <div id="tab-tasks">
+      <div class="brand-row">
+        <div class="brand-badge">✦</div>
+        <div class="brand-title">KRONO STARS</div>
       </div>
-    </div>
-    <div class="card">
-      <b>Задания</b>
+
+      <div class="card balance-box">
+        <div class="pill">Доступный баланс</div>
+        <div class="balance-val" id="balance">0 ★</div>
+        <div class="hold-pill" id="hold">В холде: 0 ★</div>
+        <div class="grid-2">
+          <button class="btn-gold" onclick="openWithdrawModal()">Вывести</button>
+          <button onclick="copyRef()">Позвать друга</button>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2>Задания</h2>
+        <span class="muted" id="tasks-count">0 доступно</span>
+      </div>
+
+      <div class="chips">
+        <button class="chip active" data-f="all" onclick="setFilter('all', this)">Все</button>
+        <button class="chip" data-f="available" onclick="setFilter('available', this)">Новые</button>
+        <button class="chip" data-f="pending" onclick="setFilter('pending', this)">На проверке</button>
+        <button class="chip" data-f="hold" onclick="setFilter('hold', this)">В холде</button>
+      </div>
+
       <div id="tasks-list"></div>
     </div>
-  </div>
 
-  <div id="tab-refs" class="hidden">
-    <div class="card">
-      <b>Рефералка · 15%</b>
-      <div class="muted" id="ref-link"></div>
-      <div id="refs-list"></div>
-    </div>
-  </div>
-
-  <div id="tab-top" class="hidden">
-    <div class="card">
-      <b>Топ игроков</b>
-      <div id="top-list"></div>
-    </div>
-  </div>
-
-  <div id="tab-profile" class="hidden">
-    <div class="card">
-      <div class="row">
-        <a class="btn" href="https://t.me/krono_stars_channel" target="_blank">Наш канал</a>
-        <a class="btn btn-gold" href="https://t.me/Krono_Stars_support" target="_blank">Поддержка</a>
+    <div id="tab-refs" class="hidden">
+      <div class="card">
+        <div class="admin-title">Рефералка · 15%</div>
+        <div class="muted" id="ref-box"></div>
+        <div id="refs-list"></div>
       </div>
     </div>
-    <div class="card" id="admin-box" class="hidden">
-      <b>Админ-панель</b>
-      <div class="muted" id="admin-stats"></div>
-      <input id="admin-search" placeholder="user_id или @username" />
-      <div class="row" style="margin-top:8px">
-        <button onclick="adminFind()">Найти</button>
-        <input id="admin-bal" type="number" placeholder="Новый баланс" style="margin:0;flex:1" />
-        <button class="btn-gold" onclick="adminSetBal()">Выдать</button>
+
+    <div id="tab-top" class="hidden">
+      <div class="brand-row">
+        <div class="brand-badge">✦</div>
+        <div class="brand-title">KRONO STARS</div>
       </div>
-      <div class="muted" id="admin-found" style="margin-top:8px"></div>
-      <div style="margin-top:12px"><b>Заявки на вывод</b></div>
-      <div id="admin-wds"></div>
+      <div class="chips">
+        <button class="chip active" id="top-all" onclick="loadTop('all')">За всё время</button>
+        <button class="chip" id="top-week" onclick="loadTop('week')">За неделю</button>
+      </div>
+      <div class="card">
+        <div id="top-list"></div>
+      </div>
+    </div>
+
+    <div id="tab-profile" class="hidden">
+      <div class="card hidden" id="admin-panel">
+        <div class="admin-title" id="admin-title">Админ-панель</div>
+        <button style="width:100%" onclick="loadAdmin()">Обновить статистику</button>
+
+        <div class="item">
+          <div id="admin-online">Онлайн (5м): 0</div>
+          <div id="admin-total">Всего игроков: 0</div>
+        </div>
+
+        <div class="grid-2" style="margin-top:10px">
+          <input id="search-input" placeholder="Профиль: user_id или @username" />
+          <button onclick="findUser()">Найти</button>
+        </div>
+
+        <div class="grid-2" style="margin-top:10px">
+          <input id="task-id-input" type="number" value="1" placeholder="ID задания" />
+          <button onclick="loadCompletions()">Выполнения</button>
+        </div>
+
+        <input id="bal-target-input" style="margin-top:10px" placeholder="user_id или username (пусто = ты)" />
+        <input id="bal-value-input" type="number" style="margin-top:10px" placeholder="Новый баланс звёзд" />
+        <button class="btn-gold" style="width:100%;margin-top:10px" onclick="setBalance()">Выдать баланс</button>
+
+        <div class="muted" id="admin-info" style="margin-top:10px"></div>
+
+        <div style="margin-top:14px;font-weight:800;font-size:18px">Ожидают одобрения</div>
+        <div id="pending-list"></div>
+      </div>
+
+      <div class="card">
+        <a class="btn menu-link" href="https://t.me/krono_stars_channel" target="_blank">
+          <span>📣 Наш канал</span>
+          <span>›</span>
+        </a>
+        <a class="btn menu-link" href="https://t.me/Krono_Stars_support" target="_blank">
+          <span>? Поддержка</span>
+          <span>›</span>
+        </a>
+      </div>
     </div>
   </div>
 
-  <div class="toast hidden" id="toast"></div>
+  <div class="modal-backdrop" id="wd-modal" onclick="if(event.target===this)closeWithdrawModal()">
+    <div class="modal-card">
+      <div class="row" style="justify-content:space-between">
+        <b>Вывод звёзд (от 15 ★)</b>
+        <button onclick="closeWithdrawModal()" style="padding:6px 10px">✕</button>
+      </div>
+      <div class="muted" style="margin-top:6px">
+        При выборе 500 (NFT) и балансе 500+ списывается весь доступный баланс.
+      </div>
+      <div class="presets-grid">
+        <button onclick="submitWithdraw(15, false)">15 ★</button>
+        <button onclick="submitWithdraw(25, false)">25 ★</button>
+        <button onclick="submitWithdraw(50, false)">50 ★</button>
+        <button onclick="submitWithdraw(100, false)">100 ★</button>
+        <button class="btn-gold preset-nft" onclick="submitWithdraw(500, true)">500 (NFT) · весь баланс 500+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
   <nav class="nav">
-    <button id="nav-tasks" class="active" onclick="openTab('tasks')">Задания</button>
-    <button id="nav-refs" onclick="openTab('refs')">Друзья</button>
-    <button id="nav-top" onclick="openTab('top')">Топ</button>
-    <button id="nav-profile" onclick="openTab('profile')">Профиль</button>
+    <button id="nav-tasks" class="active" onclick="openTab('tasks')">☑<span>Задания</span></button>
+    <button id="nav-refs" onclick="openTab('refs')">👥<span>Друзья</span></button>
+    <button id="nav-top" onclick="openTab('top')">🏆<span>Топ</span></button>
+    <button id="nav-profile" onclick="openTab('profile')">👤<span>Профиль</span></button>
   </nav>
-
   <script>
     const API = "https://krono-stars-api.onrender.com";
     const tg = window.Telegram?.WebApp;
-    tg?.ready(); tg?.expand();
+    tg?.ready();
+    tg?.expand();
+
     const tgUser = tg?.initDataUnsafe?.user || {};
     const UID = String(tgUser.id || new URLSearchParams(location.search).get("uid") || "6919417178");
     const headers = {
@@ -164,113 +431,194 @@
       "X-Tg-First-Name": tgUser.first_name || "",
     };
 
+    let state = { tasks: [], filter: "all", isAdmin: false, balance: 0 };
+
     function toast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
-      el.classList.remove("hidden");
-      clearTimeout(window._t);
-      window._t = setTimeout(() => el.classList.add("hidden"), 2600);
+      el.classList.add("open");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("open"), 2800);
     }
 
-    function openTab(name) {
+    function fmtUser(u) {
+      if (u.username) return `@${u.username}`;
+      if (u.first_name) return u.first_name;
+      return `ID ${u.user_id}`;
+    }
+
+    function openTab(tab) {
       for (const t of ["tasks", "refs", "top", "profile"]) {
-        document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
-        document.getElementById("nav-" + t).classList.toggle("active", t === name);
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`nav-${t}`).classList.toggle("active", t === tab);
       }
-      if (name === "profile") loadAdmin();
+      if (tab === "profile" && state.isAdmin) loadAdmin();
+      if (tab === "top") loadTop("all");
     }
 
-    const fmtUser = (u) => u.username ? `@${u.username}` : (u.first_name || `ID ${u.user_id}`);
+    function openWithdrawModal() {
+      document.getElementById("wd-modal").classList.add("open");
+    }
+
+    function closeWithdrawModal() {
+      document.getElementById("wd-modal").classList.remove("open");
+    }
+
+    function copyRef() {
+      const link = `https://t.me/krono_stars_bot?start=ref_${UID}`;
+      navigator.clipboard?.writeText(link).catch(() => {});
+      toast(`Реф-ссылка скопирована: ${link}`);
+    }
+
+    function setFilter(f, btn) {
+      state.filter = f;
+      document.querySelectorAll("#tab-tasks .chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const items = state.tasks.filter(t => {
+        if (state.filter === "all") return true;
+        if (state.filter === "hold") return t.status === "revoked";
+        return t.status === state.filter;
+      });
+      document.getElementById("tasks-count").textContent = `${items.length} доступно`;
+      document.getElementById("tasks-list").innerHTML = items.map(t => `
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <b>${t.title}</b>
+            <span class="badge-warn">${t.is_own ? "Без награды" : `+${t.reward} ★`}</span>
+          </div>
+          <div class="muted" style="margin-top:6px">Статус: ${t.status} · штраф при отписке: -${t.unsub_penalty} ★</div>
+          <div class="row" style="margin-top:10px">
+            <a class="btn" href="${t.url}" target="_blank" onclick="startTask(${t.id})">Открыть</a>
+            <button class="btn-gold" onclick="checkTask(${t.id})">Проверить</button>
+            <button onclick="verifyUnsub(${t.id})">Сверить</button>
+          </div>
+        </div>
+      `).join("") || `<div class="card muted">Заданий нет</div>`;
+    }
 
     async function bootstrap() {
       const r = await fetch(`${API}/bootstrap`, { headers });
       const d = await r.json();
-      document.getElementById("balance").textContent = `${d.balance} ★`;
-      document.getElementById("hold").textContent = `В холде: ${d.hold} ★`;
-      document.getElementById("ref-link").textContent = `ID: ${UID}`;
+      state.tasks = d.tasks || [];
+      state.isAdmin = Boolean(d.is_admin);
+      state.balance = Number(d.balance || 0);
 
-      document.getElementById("tasks-list").innerHTML = (d.tasks || []).map(t => `
-        <div class="item">
-          <div><b>${t.title}</b> · ${t.is_own ? "Без награды" : `+${t.reward} ★`} · штраф -${t.unsub_penalty} ★</div>
-          <div class="muted">Статус: ${t.status}</div>
-          <div class="row" style="margin-top:8px">
-            <a class="btn" href="${t.url}" target="_blank" onclick="taskStart(${t.id})">Открыть</a>
-            <button onclick="taskCheck(${t.id})">Проверить</button>
-            <button onclick="verifyUnsub(${t.id})">Сверить подписку</button>
-          </div>
-        </div>
-      `).join("");
+      document.getElementById("balance").textContent = `${state.balance} ★`;
+      document.getElementById("hold").textContent = `В холде: ${d.hold || 0} ★`;
+      document.getElementById("ref-box").textContent = `Ваш ID: ${UID} · Друзей: ${(d.referrals || []).length}`;
 
       document.getElementById("refs-list").innerHTML = (d.referrals || []).map(x =>
-        `<div class="item">${fmtUser(x)} — ${x.earned} ★</div>`
-      ).join("") || `<div class="muted" style="margin-top:8px">Пока нет друзей</div>`;
+        `<div class="item">${fmtUser(x)} — ${x.earned || 0} ★</div>`
+      ).join("") || `<div class="muted" style="margin-top:10px">Пока нет приглашённых</div>`;
 
-      document.getElementById("top-list").innerHTML = (d.leaderboard || []).map((x, i) =>
-        `<div class="item">#${i + 1} · ${fmtUser(x)} — ${x.balance} ★</div>`
-      ).join("");
+      renderTasks();
 
-      const adm = document.getElementById("admin-box");
-      adm.classList.toggle("hidden", !d.is_admin);
-      if (d.is_admin) loadAdmin();
+      const adminPanel = document.getElementById("admin-panel");
+      adminPanel.classList.toggle("hidden", !state.isAdmin);
+      if (d.admin_handle) {
+        document.getElementById("admin-title").textContent = `Админ-панель (${d.admin_handle})`;
+      }
+      if (state.isAdmin) loadAdmin();
     }
 
-    async function taskStart(id) {
-      await fetch(`${API}/tasks/start`, { method: "POST", headers, body: JSON.stringify({ task_id: id }) });
+    async function startTask(task_id) {
+      await fetch(`${API}/tasks/start`, {
+        method: "POST", headers, body: JSON.stringify({ task_id })
+      });
     }
 
-    async function taskCheck(id) {
-      const r = await fetch(`${API}/tasks/check`, { method: "POST", headers, body: JSON.stringify({ task_id: id }) });
+    async function checkTask(task_id) {
+      const r = await fetch(`${API}/tasks/check`, {
+        method: "POST", headers, body: JSON.stringify({ task_id })
+      });
       const d = await r.json();
       toast(d.message || d.status);
       bootstrap();
     }
 
-    async function verifyUnsub(id) {
-      const r = await fetch(`${API}/tasks/verify-unsub`, { method: "POST", headers, body: JSON.stringify({ task_id: id }) });
+    async function verifyUnsub(task_id) {
+      const r = await fetch(`${API}/tasks/verify-unsub`, {
+        method: "POST", headers, body: JSON.stringify({ task_id })
+      });
       const d = await r.json();
       toast(d.message || d.status);
       bootstrap();
     }
 
-    async function withdraw(amount, is_nft) {
-      const r = await fetch(`${API}/withdrawals`, { method: "POST", headers, body: JSON.stringify({ amount, is_nft }) });
+    async function submitWithdraw(amount, is_nft) {
+      if (is_nft && state.balance < 500) {
+        return toast("Для 500 (NFT) нужно минимум 500 ★");
+      }
+      if (!is_nft && state.balance < amount) {
+        return toast("Недостаточно звёзд (минимум 15 ★)");
+      }
+      const r = await fetch(`${API}/withdrawals`, {
+        method: "POST", headers, body: JSON.stringify({ amount, is_nft })
+      });
       const d = await r.json();
       if (!r.ok) return toast(d.detail || "Ошибка вывода");
-      toast(d.message || "Заявка создана");
+      closeWithdrawModal();
+      toast(d.message || "Заявка отправлена");
       bootstrap();
+    }
+
+    async function loadTop(period) {
+      document.getElementById("top-all").classList.toggle("active", period === "all");
+      document.getElementById("top-week").classList.toggle("active", period === "week");
+      const r = await fetch(`${API}/leaderboard?period=${encodeURIComponent(period)}`, { headers });
+      const d = await r.json();
+      const items = d.items || [];
+      document.getElementById("top-list").innerHTML = items.map((u, i) =>
+        `<div class="item">#${i + 1} · ${fmtUser(u)} — ${u.balance} ★</div>`
+      ).join("") || `<div class="muted">Пока пусто</div>`;
     }
 
     async function loadAdmin() {
       const r = await fetch(`${API}/admin/stats`, { headers });
       if (!r.ok) return;
       const d = await r.json();
-      document.getElementById("admin-stats").textContent = `Онлайн (5м): ${d.online_5m} · Всего: ${d.total_users}`;
-      document.getElementById("admin-wds").innerHTML = (d.pending || []).map(w => `
+      document.getElementById("admin-online").textContent = `Онлайн (5м): ${d.online_5m}`;
+      document.getElementById("admin-total").textContent = `Всего игроков: ${d.total_users}`;
+
+      const pending = d.pending || [];
+      document.getElementById("pending-list").innerHTML = pending.map(w => `
         <div class="item">
-          <div>#${w.id} · ${w.username ? "@" + w.username : "ID " + w.user_id} · ${w.amount} ★ ${w.is_nft ? "(NFT)" : ""}</div>
-          <div class="row" style="margin-top:8px">
-            <button class="btn-ok" onclick="wdAction(${w.id}, 'approve')">Одобрить</button>
-            <button class="btn-bad" onclick="wdAction(${w.id}, 'reject')">Отклонить</button>
+          <div>#${w.id} · ${fmtUser(w)} (ID ${w.user_id}) · ${w.amount} ★ ${w.is_nft ? "· NFT" : ""}</div>
+          <div class="grid-2" style="margin-top:10px">
+            <button class="btn-ok" onclick="decideWithdrawal(${w.id}, 'approve')">Одобрить</button>
+            <button class="btn-bad" onclick="decideWithdrawal(${w.id}, 'reject')">Отклонить</button>
           </div>
         </div>
-      `).join("") || `<div class="muted" style="margin-top:8px">Нет заявок</div>`;
+      `).join("") || `<div class="item muted" style="text-align:center">Нет заявок на модерации</div>`;
     }
 
-    async function adminFind() {
-      const q = document.getElementById("admin-search").value.trim();
+    async function findUser() {
+      const q = document.getElementById("search-input").value.trim();
       if (!q) return;
       const r = await fetch(`${API}/admin/users/${encodeURIComponent(q)}`, { headers });
       const d = await r.json();
       if (!r.ok) return toast(d.detail || "Не найден");
-      document.getElementById("admin-found").textContent =
-        `${d.username ? "@" + d.username : ""} (ID ${d.user_id}) · баланс ${d.balance} ★ · холд ${d.hold} ★ · заданий ${d.completed_count}`;
+      document.getElementById("admin-info").textContent =
+        `${fmtUser(d)} (ID ${d.user_id}) · баланс ${d.balance} ★ · холд ${d.hold} ★ · выполнений ${d.completed_count}`;
     }
 
-    async function adminSetBal() {
-      const target = document.getElementById("admin-search").value.trim();
-      const balance = Number(document.getElementById("admin-bal").value);
+    async function loadCompletions() {
+      const taskId = Number(document.getElementById("task-id-input").value || 1);
+      const r = await fetch(`${API}/admin/completions?task_id=${taskId}`, { headers });
+      const d = await r.json();
+      if (!r.ok) return toast(d.detail || "Ошибка");
+      document.getElementById("admin-info").textContent = `Задание #${d.task_id}: выполнений ${d.count}`;
+    }
+
+    async function setBalance() {
+      const target = document.getElementById("bal-target-input").value.trim();
+      const balance = Number(document.getElementById("bal-value-input").value);
       const r = await fetch(`${API}/admin/set-balance`, {
-        method: "POST", headers, body: JSON.stringify({ target, balance }),
+        method: "POST", headers, body: JSON.stringify({ target, balance })
       });
       const d = await r.json();
       if (!r.ok) return toast(d.detail || "Ошибка");
@@ -278,8 +626,10 @@
       bootstrap();
     }
 
-    async function wdAction(id, action) {
-      const r = await fetch(`${API}/admin/withdrawals/${id}/${action}`, { method: "POST", headers });
+    async function decideWithdrawal(id, action) {
+      const r = await fetch(`${API}/admin/withdrawals/${id}/${action}`, {
+        method: "POST", headers
+      });
       const d = await r.json();
       toast(d.message || d.detail || "Готово");
       loadAdmin();
