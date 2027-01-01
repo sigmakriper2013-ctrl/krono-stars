@@ -7,17 +7,16 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg-0: #050811;
-      --bg-1: #0b1220;
-      --card: rgba(15, 24, 42, 0.92);
-      --card-2: rgba(21, 33, 56, 0.95);
-      --line: rgba(245, 185, 66, 0.18);
-      --line-soft: rgba(255, 255, 255, 0.08);
+      --bg-0: #060913;
+      --bg-1: #0d1526;
+      --card: #121c30;
+      --card-2: #18253f;
+      --line: rgba(255, 255, 255, 0.11);
       --text: #f4f7fc;
-      --muted: #9aa8c3;
+      --muted: #98a6c2;
       --gold: #f5b942;
-      --gold-2: #d8961e;
-      --ink-gold: #171207;
+      --gold-2: #d69319;
+      --ink-gold: #151209;
       --ok: #34d399;
       --bad: #f87171;
     }
@@ -29,108 +28,45 @@
       min-height: 100vh;
       font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       color: var(--text);
-      background:
-        radial-gradient(circle at 50% -10%, rgba(245, 185, 66, 0.16), transparent 45%),
-        linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 65%);
-      padding: 14px 14px 92px;
-      overflow-x: hidden;
+      background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 70%);
+      padding: 16px 14px 92px;
     }
 
-    .dots {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      background-image:
-        radial-gradient(circle at 12% 16%, rgba(245, 185, 66, 0.55) 0 3px, transparent 4px),
-        radial-gradient(circle at 86% 18%, rgba(125, 211, 252, 0.45) 0 3px, transparent 4px),
-        radial-gradient(circle at 24% 48%, rgba(255, 255, 255, 0.35) 0 2px, transparent 3px),
-        radial-gradient(circle at 78% 62%, rgba(248, 113, 113, 0.35) 0 2.5px, transparent 4px),
-        radial-gradient(circle at 52% 84%, rgba(245, 185, 66, 0.3) 0 2px, transparent 3px);
-      z-index: 0;
-    }
-
-    .wrap { position: relative; z-index: 1; max-width: 520px; margin: 0 auto; }
-
-    .edition {
-      text-align: center;
-      font-size: 11px;
-      letter-spacing: 0.18em;
-      color: var(--muted);
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--line-soft);
-      margin-bottom: 14px;
-    }
-
-    .brand-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .brand-badge {
-      width: 34px; height: 34px;
-      border-radius: 11px;
-      display: grid; place-items: center;
-      background: rgba(245, 185, 66, 0.14);
-      border: 1px solid rgba(245, 185, 66, 0.45);
-      color: var(--gold);
-      font-size: 16px;
-    }
-
-    .brand-title {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: 0.14em;
-    }
+    .wrap { max-width: 520px; margin: 0 auto; }
 
     .card {
       background: var(--card);
       border: 1px solid var(--line);
-      border-radius: 20px;
-      padding: 16px;
+      border-radius: 22px;
+      padding: 18px;
       margin-bottom: 14px;
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
     }
 
-    .balance-box { text-align: center; padding: 6px 0 2px; }
-    .pill {
-      display: inline-block;
-      padding: 5px 14px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--line-soft);
-      color: var(--muted);
-      font-size: 13px;
+    .muted { color: var(--muted); font-size: 14px; }
+    .balance-val { font-size: 44px; font-weight: 900; margin: 6px 0 8px; line-height: 1.05; }
+    .hold-line { color: var(--muted); font-size: 15px; margin-bottom: 14px; }
+
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
     }
-    .balance-val {
-      font-size: 46px;
-      font-weight: 900;
-      margin: 10px 0 8px;
-      line-height: 1;
-    }
-    .hold-pill {
-      display: inline-block;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--line-soft);
-      color: var(--muted);
-      font-size: 13px;
-      margin-bottom: 14px;
+    .preset-nft {
+      grid-column: span 2;
+      line-height: 1.2;
+      text-align: center;
     }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     button, a.btn {
-      border: 1px solid var(--line-soft);
+      border: 1px solid var(--line);
       background: var(--card-2);
       color: var(--text);
-      border-radius: 14px;
-      padding: 12px 14px;
-      font-size: 14px;
+      border-radius: 16px;
+      padding: 13px 14px;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
       text-decoration: none;
@@ -141,7 +77,7 @@
     }
 
     .btn-gold {
-      background: linear-gradient(180deg, #ffd166 0%, var(--gold) 55%, var(--gold-2) 100%);
+      background: linear-gradient(180deg, #ffd166 0%, var(--gold) 58%, var(--gold-2) 100%);
       color: var(--ink-gold);
       border: none;
     }
@@ -158,22 +94,14 @@
       color: var(--bad);
     }
 
-    .section-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      margin: 4px 2px 10px;
-    }
-    .section-head h2 { margin: 0; font-size: 20px; }
-    .muted { color: var(--muted); font-size: 13px; }
-
-    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
+    .section-title { font-size: 20px; font-weight: 800; margin: 0; }
+    .chips { display: flex; gap: 8px; overflow-x: auto; margin: 10px 0 12px; padding-bottom: 2px; }
     .chip {
       padding: 8px 14px;
       border-radius: 999px;
       font-size: 13px;
       white-space: nowrap;
-      border: 1px solid var(--line-soft);
+      border: 1px solid var(--line);
       background: var(--card);
       color: var(--text);
     }
@@ -181,8 +109,8 @@
 
     .item {
       background: var(--card-2);
-      border: 1px solid var(--line-soft);
-      border-radius: 14px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
       padding: 12px;
       margin-top: 10px;
     }
@@ -197,77 +125,49 @@
       font-weight: 700;
     }
 
-    .menu-link {
-      width: 100%;
-      justify-content: space-between;
-      background: transparent;
-      border: none;
-      border-bottom: 1px solid var(--line-soft);
-      border-radius: 0;
-      padding: 14px 4px;
-      font-size: 15px;
-    }
-    .menu-link:last-child { border-bottom: none; }
-
     input {
       width: 100%;
       background: var(--card-2);
-      border: 1px solid var(--line-soft);
+      border: 1px solid var(--line);
       border-radius: 14px;
       color: var(--text);
       padding: 12px 14px;
       font-size: 14px;
     }
 
-    .admin-title { color: var(--gold); font-size: 20px; font-weight: 800; margin: 0 0 12px; }
-
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(3, 6, 13, 0.78);
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-      z-index: 40;
-      padding: 14px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal-card {
+    .menu-link {
       width: 100%;
-      max-width: 520px;
-      background: var(--bg-1);
-      border: 1px solid var(--line);
-      border-radius: 22px;
-      padding: 18px;
+      justify-content: space-between;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      padding: 14px 4px;
     }
-    .presets-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin: 12px 0;
-    }
-    .preset-nft { grid-column: span 2; }
+    .menu-link:last-child { border-bottom: none; }
+
+    .admin-title { color: var(--gold); font-size: 20px; font-weight: 800; margin: 0 0 12px; }
 
     .nav {
       position: fixed;
       left: 0; right: 0; bottom: 0;
-      background: rgba(7, 11, 20, 0.96);
-      border-top: 1px solid var(--line-soft);
+      background: #0b111e;
+      border-top: 1px solid var(--line);
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      gap: 6px;
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
       z-index: 30;
     }
     .nav button {
-      background: transparent;
-      border: none;
-      flex-direction: column;
-      gap: 3px;
-      padding: 6px 4px;
-      font-size: 12px;
-      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 4px;
+      font-size: 13px;
+      color: var(--text);
     }
-    .nav button.active { color: var(--gold); }
+    .nav button.active { border-color: var(--gold); color: var(--gold); }
 
     .toast {
       position: fixed;
@@ -289,59 +189,54 @@
   </style>
 </head>
 <body>
-  <div class="dots"></div>
   <div class="wrap">
-    <div class="edition">WINTER EDITION · NEW YEAR</div>
-
     <div id="tab-tasks">
-      <div class="brand-row">
-        <div class="brand-badge">✦</div>
-        <div class="brand-title">KRONO STARS</div>
-      </div>
-
-      <div class="card balance-box">
-        <div class="pill">Доступный баланс</div>
+      <div class="card">
+        <div class="muted">Доступный баланс</div>
         <div class="balance-val" id="balance">0 ★</div>
-        <div class="hold-pill" id="hold">В холде: 0 ★</div>
-        <div class="grid-2">
-          <button class="btn-gold" onclick="openWithdrawModal()">Вывести</button>
-          <button onclick="copyRef()">Позвать друга</button>
+        <div class="hold-line" id="hold">В холде: 0 ★</div>
+        <div class="presets-grid">
+          <button onclick="submitWithdraw(15, false)">15 ★</button>
+          <button onclick="submitWithdraw(25, false)">25 ★</button>
+          <button onclick="submitWithdraw(50, false)">50 ★</button>
+          <button onclick="submitWithdraw(100, false)">100 ★</button>
+          <button class="btn-gold preset-nft" onclick="submitWithdraw(500, true)">500 (NFT) · весь баланс 500+</button>
         </div>
       </div>
 
-      <div class="section-head">
-        <h2>Задания</h2>
-        <span class="muted" id="tasks-count">0 доступно</span>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 class="section-title">Задания</h2>
+          <span class="muted" id="tasks-count">0 доступно</span>
+        </div>
+        <div class="chips">
+          <button class="chip active" data-f="all" onclick="setFilter('all', this)">Все</button>
+          <button class="chip" data-f="available" onclick="setFilter('available', this)">Новые</button>
+          <button class="chip" data-f="pending" onclick="setFilter('pending', this)">На проверке</button>
+          <button class="chip" data-f="hold" onclick="setFilter('hold', this)">В холде</button>
+        </div>
+        <div id="tasks-list"></div>
       </div>
-
-      <div class="chips">
-        <button class="chip active" data-f="all" onclick="setFilter('all', this)">Все</button>
-        <button class="chip" data-f="available" onclick="setFilter('available', this)">Новые</button>
-        <button class="chip" data-f="pending" onclick="setFilter('pending', this)">На проверке</button>
-        <button class="chip" data-f="hold" onclick="setFilter('hold', this)">В холде</button>
-      </div>
-
-      <div id="tasks-list"></div>
     </div>
 
     <div id="tab-refs" class="hidden">
       <div class="card">
-        <div class="admin-title">Рефералка · 15%</div>
-        <div class="muted" id="ref-box"></div>
+        <div class="row" style="justify-content:space-between">
+          <h2 class="section-title">Рефералка · 15%</h2>
+          <button onclick="copyRef()">Позвать друга</button>
+        </div>
+        <div class="muted" id="ref-box" style="margin-top:8px"></div>
         <div id="refs-list"></div>
       </div>
     </div>
 
     <div id="tab-top" class="hidden">
-      <div class="brand-row">
-        <div class="brand-badge">✦</div>
-        <div class="brand-title">KRONO STARS</div>
-      </div>
       <div class="chips">
         <button class="chip active" id="top-all" onclick="loadTop('all')">За всё время</button>
         <button class="chip" id="top-week" onclick="loadTop('week')">За неделю</button>
       </div>
       <div class="card">
+        <h2 class="section-title">Топ игроков</h2>
         <div id="top-list"></div>
       </div>
     </div>
@@ -389,33 +284,15 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="wd-modal" onclick="if(event.target===this)closeWithdrawModal()">
-    <div class="modal-card">
-      <div class="row" style="justify-content:space-between">
-        <b>Вывод звёзд (от 15 ★)</b>
-        <button onclick="closeWithdrawModal()" style="padding:6px 10px">✕</button>
-      </div>
-      <div class="muted" style="margin-top:6px">
-        При выборе 500 (NFT) и балансе 500+ списывается весь доступный баланс.
-      </div>
-      <div class="presets-grid">
-        <button onclick="submitWithdraw(15, false)">15 ★</button>
-        <button onclick="submitWithdraw(25, false)">25 ★</button>
-        <button onclick="submitWithdraw(50, false)">50 ★</button>
-        <button onclick="submitWithdraw(100, false)">100 ★</button>
-        <button class="btn-gold preset-nft" onclick="submitWithdraw(500, true)">500 (NFT) · весь баланс 500+</button>
-      </div>
-    </div>
-  </div>
-
   <div class="toast" id="toast"></div>
 
   <nav class="nav">
-    <button id="nav-tasks" class="active" onclick="openTab('tasks')">☑<span>Задания</span></button>
-    <button id="nav-refs" onclick="openTab('refs')">👥<span>Друзья</span></button>
-    <button id="nav-top" onclick="openTab('top')">🏆<span>Топ</span></button>
-    <button id="nav-profile" onclick="openTab('profile')">👤<span>Профиль</span></button>
+    <button id="nav-tasks" class="active" onclick="openTab('tasks')">Задания</button>
+    <button id="nav-refs" onclick="openTab('refs')">Друзья</button>
+    <button id="nav-top" onclick="openTab('top')">Топ</button>
+    <button id="nav-profile" onclick="openTab('profile')">Профиль</button>
   </nav>
+
   <script>
     const API = "https://krono-stars-api.onrender.com";
     const tg = window.Telegram?.WebApp;
@@ -456,14 +333,6 @@
       if (tab === "top") loadTop("all");
     }
 
-    function openWithdrawModal() {
-      document.getElementById("wd-modal").classList.add("open");
-    }
-
-    function closeWithdrawModal() {
-      document.getElementById("wd-modal").classList.remove("open");
-    }
-
     function copyRef() {
       const link = `https://t.me/krono_stars_bot?start=ref_${UID}`;
       navigator.clipboard?.writeText(link).catch(() => {});
@@ -485,19 +354,19 @@
       });
       document.getElementById("tasks-count").textContent = `${items.length} доступно`;
       document.getElementById("tasks-list").innerHTML = items.map(t => `
-        <div class="card">
+        <div class="item">
           <div class="row" style="justify-content:space-between">
             <b>${t.title}</b>
             <span class="badge-warn">${t.is_own ? "Без награды" : `+${t.reward} ★`}</span>
           </div>
-          <div class="muted" style="margin-top:6px">Статус: ${t.status} · штраф при отписке: -${t.unsub_penalty} ★</div>
+          <div class="muted" style="margin-top:6px">Статус: ${t.status} · штраф: -${t.unsub_penalty} ★</div>
           <div class="row" style="margin-top:10px">
             <a class="btn" href="${t.url}" target="_blank" onclick="startTask(${t.id})">Открыть</a>
             <button class="btn-gold" onclick="checkTask(${t.id})">Проверить</button>
             <button onclick="verifyUnsub(${t.id})">Сверить</button>
           </div>
         </div>
-      `).join("") || `<div class="card muted">Заданий нет</div>`;
+      `).join("") || `<div class="muted" style="margin-top:8px">Заданий пока нет</div>`;
     }
 
     async function bootstrap() {
@@ -561,7 +430,6 @@
       });
       const d = await r.json();
       if (!r.ok) return toast(d.detail || "Ошибка вывода");
-      closeWithdrawModal();
       toast(d.message || "Заявка отправлена");
       bootstrap();
     }
@@ -574,7 +442,7 @@
       const items = d.items || [];
       document.getElementById("top-list").innerHTML = items.map((u, i) =>
         `<div class="item">#${i + 1} · ${fmtUser(u)} — ${u.balance} ★</div>`
-      ).join("") || `<div class="muted">Пока пусто</div>`;
+      ).join("") || `<div class="muted" style="margin-top:8px">Пока пусто</div>`;
     }
 
     async function loadAdmin() {
