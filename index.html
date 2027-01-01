@@ -1,227 +1,292 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Krono Stars</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=20261226-2" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: #10192b;
+      --card-2: #162238;
+      --line: rgba(255,255,255,.1);
+      --text: #f3f6fc;
+      --muted: #98a6c0;
+      --gold: #f5b942;
+      --ok: #34d399;
+      --bad: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 14px 88px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .bal { font-size: 34px; font-weight: 800; margin: 6px 0; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, a.btn {
+      border: 1px solid var(--line);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-gold { background: var(--gold); color: #141414; border: none; }
+    .btn-ok { background: rgba(52,211,153,.18); border-color: var(--ok); color: var(--ok); }
+    .btn-bad { background: rgba(248,113,113,.18); border-color: var(--bad); color: var(--bad); }
+    .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .item {
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    input {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      color: var(--text);
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    .nav {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      background: rgba(7,11,20,.95);
+      border-top: 1px solid var(--line);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 8px; gap: 6px;
+    }
+    .nav button.active { border-color: var(--gold); color: var(--gold); }
+    .hidden { display: none; }
+    .toast {
+      position: fixed; left: 14px; right: 14px; bottom: 74px;
+      background: #1b2842; border: 1px solid var(--gold);
+      border-radius: 12px; padding: 10px 12px; text-align: center;
+      z-index: 50;
+    }
+  </style>
 </head>
 <body>
-  <canvas class="snow-canvas" id="snowCanvas" aria-hidden="true"></canvas>
-
-  <div class="app" id="app">
-    <header class="winter-ribbon" aria-hidden="true">
-      <div class="lights">
-        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+  <div id="tab-tasks">
+    <div class="card">
+      <div class="muted">Доступный баланс</div>
+      <div class="bal" id="balance">0 ★</div>
+      <div class="muted" id="hold">В холде: 0 ★</div>
+      <div class="presets">
+        <button onclick="withdraw(15, false)">15 ★</button>
+        <button onclick="withdraw(25, false)">25 ★</button>
+        <button onclick="withdraw(50, false)">50 ★</button>
+        <button onclick="withdraw(100, false)">100 ★</button>
+        <button class="btn-gold" style="grid-column: span 2" onclick="withdraw(500, true)">500 (NFT) · весь баланс 500+</button>
       </div>
-      <div class="winter-ribbon__text">WINTER EDITION · NEW YEAR</div>
-    </header>
-
-    <div class="brand-hero">
-      <span class="brand-hero__star">✦</span>
-      <span>KRONO STARS</span>
     </div>
-
-    <main class="views">
-      <!-- ЗАДАНИЯ -->
-      <section class="view" id="view-tasks">
-        <div class="card balance-card">
-          <div class="pill-label">Доступный баланс</div>
-          <div class="balance-big num-tabular" id="availableBalance">0 ★</div>
-          <div class="hold-pill num-tabular">В холде: <span id="holdBalanceInline">0 ★</span></div>
-          <div class="balance-actions">
-            <button class="btn btn--gold" id="withdrawBtn" type="button">Вывести</button>
-            <button class="btn btn--dark" id="inviteFromTasksBtn" type="button">Позвать друга</button>
-          </div>
-        </div>
-
-        <div class="section-head">
-          <h2>Задания</h2>
-          <span class="muted-note num-tabular" id="availableTasksCount">0 доступно</span>
-        </div>
-
-        <div class="filter-row" id="taskFilters">
-          <button class="chip chip--active" data-filter="all" type="button">Все</button>
-          <button class="chip" data-filter="new" type="button">Новые</button>
-          <button class="chip" data-filter="pending" type="button">На проверке</button>
-          <button class="chip" data-filter="hold" type="button">В холде</button>
-          <button class="chip" data-filter="done" type="button">Готово</button>
-        </div>
-
-        <div class="stack" id="taskList"></div>
-      </section>
-
-      <!-- ДРУЗЬЯ -->
-      <section class="view hidden" id="view-friends">
-        <div class="card">
-          <h2 class="card-heading">Рефералы</h2>
-          <div class="grid-2">
-            <div class="mini-stat">
-              <div class="mini-stat__val num-tabular" id="refFriendsCount">0</div>
-              <div class="mini-stat__lbl">Друзей</div>
-            </div>
-            <div class="mini-stat">
-              <div class="mini-stat__val num-tabular" id="refBonusTotal">+0 ★</div>
-              <div class="mini-stat__lbl">Бонусы (15%)</div>
-            </div>
-          </div>
-          <div class="ref-link-box num-tabular" id="refLinkText">https://t.me/KronoStarsBot?start=ref_0</div>
-          <div class="grid-2">
-            <button class="btn btn--gold" id="shareRefBtn" type="button">Поделиться</button>
-            <button class="btn btn--dark" id="copyRefBtn" type="button">Копировать</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="section-head">
-            <h2>Приглашённые</h2>
-            <span class="gold-note num-tabular" id="invitedCountLabel">0 друзей</span>
-          </div>
-          <div class="empty-box" id="invitedList">Приглашённых друзей пока нет</div>
-        </div>
-      </section>
-
-      <!-- ТОП -->
-      <section class="view hidden" id="view-top">
-        <div class="filter-row" id="topPeriodFilters">
-          <button class="chip chip--active" data-period="all" type="button">За всё время</button>
-          <button class="chip" data-period="week" type="button">За неделю</button>
-        </div>
-        <div class="card">
-          <div class="empty-box" id="leaderboardBox">Рейтинг пока пуст</div>
-        </div>
-      </section>
-
-      <!-- ПРОФИЛЬ + АДМИНКА -->
-      <section class="view hidden" id="view-profile">
-        <div class="card profile-head">
-          <div class="avatar" id="profileAvatar">T</div>
-          <div>
-            <div class="profile-name" id="profileName">Пользователь</div>
-            <div class="role-badge hidden" id="adminRoleBadge">★ Администратор</div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="section-head">
-            <span class="muted-note">Прогресс уровня</span>
-            <span class="num-tabular" id="levelProgressText">0 / 3 000 ★</span>
-          </div>
-          <div class="progress-bar">
-            <div class="progress-bar__fill" id="levelProgressFill" style="width: 0%"></div>
-          </div>
-
-          <div class="grid-2 stats-grid">
-            <div class="stat-box">
-              <div class="stat-box__lbl">В холде</div>
-              <div class="stat-box__val num-tabular" id="statHold">0 ★</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-box__lbl">Всего</div>
-              <div class="stat-box__val num-tabular" id="statTotal">0 ★</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-box__lbl">Выполнено</div>
-              <div class="stat-box__val num-tabular" id="statDone">0 заданий</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-box__lbl">Страйки</div>
-              <div class="stat-box__val num-tabular" id="statStreak">0 / 3</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3 class="card-heading">Заявки на вывод</h3>
-          <div class="empty-box" id="withdrawalsBox">Заявок на вывод пока нет</div>
-        </div>
-
-        <div class="card hidden" id="adminPanelCard">
-          <h3 class="admin-title">Админ-панель (<span id="adminHandle">@Tretyi23</span>)</h3>
-          <button class="btn btn--dark btn--full" id="adminRefreshBtn" type="button">Обновить статистику</button>
-
-          <div class="info-box num-tabular" id="adminStatsBox">
-            <div>Онлайн (5м): <span id="adminOnline">0</span></div>
-            <div>Всего игроков: <span id="adminTotalUsers">0</span></div>
-          </div>
-
-          <div class="grid-2">
-            <input class="input" id="adminLookupInput" type="text" placeholder="Профиль: user_id или @..." />
-            <button class="btn btn--dark" id="adminFindBtn" type="button">Найти</button>
-          </div>
-
-          <div class="grid-2">
-            <input class="input num-tabular" id="adminTaskIdInput" type="number" value="1" placeholder="ID задания" />
-            <button class="btn btn--dark" id="adminCompletionsBtn" type="button">Выполнения</button>
-          </div>
-
-          <input class="input" id="adminGrantUserInput" type="text" placeholder="user_id или username (пусто = ты)" />
-          <input class="input num-tabular" id="adminGrantBalanceInput" type="number" placeholder="Новый баланс звёзд" />
-          <button class="btn btn--gold btn--full" id="adminGrantBtn" type="button">Выдать баланс</button>
-
-          <h4 class="sub-heading">Ожидают одобрения</h4>
-          <div class="empty-box" id="adminPendingBox">Нет заявок на модерации</div>
-          <div class="stack" id="adminOutputBox"></div>
-        </div>
-
-        <div class="card links-card">
-          <a class="link-row" id="channelLink" href="https://t.me/krono_stars_channel" target="_blank" rel="noopener">
-            <span>📣 Наш канал</span>
-            <span>›</span>
-          </a>
-          <button class="link-row link-row--btn" id="faqBtn" type="button">
-            <span>? Поддержка & FAQ</span>
-            <span>›</span>
-          </button>
-        </div>
-      </section>
-    </main>
+    <div class="card">
+      <b>Задания</b>
+      <div id="tasks-list"></div>
+    </div>
   </div>
 
-  <nav class="bottom-nav" aria-label="Навигация">
-    <button class="nav-item nav-item--active" data-view="tasks" type="button">
-      <span class="nav-item__icon" data-nav-icon="tasks" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none">
-          <rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="2" />
-          <path d="M8.5 12.3L10.8 14.6L15.8 9.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </span>
-      <small>Задания</small>
-    </button>
-    <button class="nav-item" data-view="friends" type="button">
-      <span class="nav-item__icon" data-nav-icon="friends" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none">
-          <circle cx="9.5" cy="8.5" r="3" stroke="currentColor" stroke-width="2" />
-          <path d="M4.2 18.5C4.8 15.8 6.9 14.2 9.5 14.2C12.1 14.2 14.2 15.8 14.8 18.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          <path d="M15.2 6.2C16.8 6.5 18 7.8 18 9.4C18 10.7 17.2 11.9 16.1 12.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          <path d="M16.4 14.4C18.3 14.8 19.6 16.1 20 18.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        </svg>
-      </span>
-      <small>Друзья</small>
-    </button>
-    <button class="nav-item" data-view="top" type="button">
-      <span class="nav-item__icon" data-nav-icon="top" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none">
-          <path d="M7.5 5H16.5V9.5C16.5 12.4 14.5 14.6 12 14.6C9.5 14.6 7.5 12.4 7.5 9.5V5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-          <path d="M7.5 7H5C5 9.6 6.2 11.1 7.8 11.4M16.5 7H19C19 9.6 17.8 11.1 16.2 11.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          <path d="M12 14.6V18.2M8.5 19.5H15.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        </svg>
-      </span>
-      <small>Топ</small>
-    </button>
-    <button class="nav-item" data-view="profile" type="button">
-      <span class="nav-item__icon" data-nav-icon="profile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="8.2" r="3.4" stroke="currentColor" stroke-width="2" />
-          <path d="M5.5 19.2C6.4 16.2 8.9 14.6 12 14.6C15.1 14.6 17.6 16.2 18.5 19.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        </svg>
-      </span>
-      <small>Профиль</small>
-    </button>
+  <div id="tab-refs" class="hidden">
+    <div class="card">
+      <b>Рефералка · 15%</b>
+      <div class="muted" id="ref-link"></div>
+      <div id="refs-list"></div>
+    </div>
+  </div>
+
+  <div id="tab-top" class="hidden">
+    <div class="card">
+      <b>Топ игроков</b>
+      <div id="top-list"></div>
+    </div>
+  </div>
+
+  <div id="tab-profile" class="hidden">
+    <div class="card">
+      <div class="row">
+        <a class="btn" href="https://t.me/krono_stars_channel" target="_blank">Наш канал</a>
+        <a class="btn btn-gold" href="https://t.me/Krono_Stars_support" target="_blank">Поддержка</a>
+      </div>
+    </div>
+    <div class="card" id="admin-box" class="hidden">
+      <b>Админ-панель</b>
+      <div class="muted" id="admin-stats"></div>
+      <input id="admin-search" placeholder="user_id или @username" />
+      <div class="row" style="margin-top:8px">
+        <button onclick="adminFind()">Найти</button>
+        <input id="admin-bal" type="number" placeholder="Новый баланс" style="margin:0;flex:1" />
+        <button class="btn-gold" onclick="adminSetBal()">Выдать</button>
+      </div>
+      <div class="muted" id="admin-found" style="margin-top:8px"></div>
+      <div style="margin-top:12px"><b>Заявки на вывод</b></div>
+      <div id="admin-wds"></div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <nav class="nav">
+    <button id="nav-tasks" class="active" onclick="openTab('tasks')">Задания</button>
+    <button id="nav-refs" onclick="openTab('refs')">Друзья</button>
+    <button id="nav-top" onclick="openTab('top')">Топ</button>
+    <button id="nav-profile" onclick="openTab('profile')">Профиль</button>
   </nav>
 
-  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
-  <script src="./app.js?v=20261226-4"></script>
+  <script>
+    const API = "https://krono-stars-api.onrender.com";
+    const tg = window.Telegram?.WebApp;
+    tg?.ready(); tg?.expand();
+    const tgUser = tg?.initDataUnsafe?.user || {};
+    const UID = String(tgUser.id || new URLSearchParams(location.search).get("uid") || "6919417178");
+    const headers = {
+      "Content-Type": "application/json",
+      "X-User-Id": UID,
+      "X-Tg-Username": tgUser.username || "",
+      "X-Tg-First-Name": tgUser.first_name || "",
+    };
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    function openTab(name) {
+      for (const t of ["tasks", "refs", "top", "profile"]) {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+        document.getElementById("nav-" + t).classList.toggle("active", t === name);
+      }
+      if (name === "profile") loadAdmin();
+    }
+
+    const fmtUser = (u) => u.username ? `@${u.username}` : (u.first_name || `ID ${u.user_id}`);
+
+    async function bootstrap() {
+      const r = await fetch(`${API}/bootstrap`, { headers });
+      const d = await r.json();
+      document.getElementById("balance").textContent = `${d.balance} ★`;
+      document.getElementById("hold").textContent = `В холде: ${d.hold} ★`;
+      document.getElementById("ref-link").textContent = `ID: ${UID}`;
+
+      document.getElementById("tasks-list").innerHTML = (d.tasks || []).map(t => `
+        <div class="item">
+          <div><b>${t.title}</b> · ${t.is_own ? "Без награды" : `+${t.reward} ★`} · штраф -${t.unsub_penalty} ★</div>
+          <div class="muted">Статус: ${t.status}</div>
+          <div class="row" style="margin-top:8px">
+            <a class="btn" href="${t.url}" target="_blank" onclick="taskStart(${t.id})">Открыть</a>
+            <button onclick="taskCheck(${t.id})">Проверить</button>
+            <button onclick="verifyUnsub(${t.id})">Сверить подписку</button>
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("refs-list").innerHTML = (d.referrals || []).map(x =>
+        `<div class="item">${fmtUser(x)} — ${x.earned} ★</div>`
+      ).join("") || `<div class="muted" style="margin-top:8px">Пока нет друзей</div>`;
+
+      document.getElementById("top-list").innerHTML = (d.leaderboard || []).map((x, i) =>
+        `<div class="item">#${i + 1} · ${fmtUser(x)} — ${x.balance} ★</div>`
+      ).join("");
+
+      const adm = document.getElementById("admin-box");
+      adm.classList.toggle("hidden", !d.is_admin);
+      if (d.is_admin) loadAdmin();
+    }
+
+    async function taskStart(id) {
+      await fetch(`${API}/tasks/start`, { method: "POST", headers, body: JSON.stringify({ task_id: id }) });
+    }
+
+    async function taskCheck(id) {
+      const r = await fetch(`${API}/tasks/check`, { method: "POST", headers, body: JSON.stringify({ task_id: id }) });
+      const d = await r.json();
+      toast(d.message || d.status);
+      bootstrap();
+    }
+
+    async function verifyUnsub(id) {
+      const r = await fetch(`${API}/tasks/verify-unsub`, { method: "POST", headers, body: JSON.stringify({ task_id: id }) });
+      const d = await r.json();
+      toast(d.message || d.status);
+      bootstrap();
+    }
+
+    async function withdraw(amount, is_nft) {
+      const r = await fetch(`${API}/withdrawals`, { method: "POST", headers, body: JSON.stringify({ amount, is_nft }) });
+      const d = await r.json();
+      if (!r.ok) return toast(d.detail || "Ошибка вывода");
+      toast(d.message || "Заявка создана");
+      bootstrap();
+    }
+
+    async function loadAdmin() {
+      const r = await fetch(`${API}/admin/stats`, { headers });
+      if (!r.ok) return;
+      const d = await r.json();
+      document.getElementById("admin-stats").textContent = `Онлайн (5м): ${d.online_5m} · Всего: ${d.total_users}`;
+      document.getElementById("admin-wds").innerHTML = (d.pending || []).map(w => `
+        <div class="item">
+          <div>#${w.id} · ${w.username ? "@" + w.username : "ID " + w.user_id} · ${w.amount} ★ ${w.is_nft ? "(NFT)" : ""}</div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn-ok" onclick="wdAction(${w.id}, 'approve')">Одобрить</button>
+            <button class="btn-bad" onclick="wdAction(${w.id}, 'reject')">Отклонить</button>
+          </div>
+        </div>
+      `).join("") || `<div class="muted" style="margin-top:8px">Нет заявок</div>`;
+    }
+
+    async function adminFind() {
+      const q = document.getElementById("admin-search").value.trim();
+      if (!q) return;
+      const r = await fetch(`${API}/admin/users/${encodeURIComponent(q)}`, { headers });
+      const d = await r.json();
+      if (!r.ok) return toast(d.detail || "Не найден");
+      document.getElementById("admin-found").textContent =
+        `${d.username ? "@" + d.username : ""} (ID ${d.user_id}) · баланс ${d.balance} ★ · холд ${d.hold} ★ · заданий ${d.completed_count}`;
+    }
+
+    async function adminSetBal() {
+      const target = document.getElementById("admin-search").value.trim();
+      const balance = Number(document.getElementById("admin-bal").value);
+      const r = await fetch(`${API}/admin/set-balance`, {
+        method: "POST", headers, body: JSON.stringify({ target, balance }),
+      });
+      const d = await r.json();
+      if (!r.ok) return toast(d.detail || "Ошибка");
+      toast(`Баланс обновлён: ${d.balance} ★`);
+      bootstrap();
+    }
+
+    async function wdAction(id, action) {
+      const r = await fetch(`${API}/admin/withdrawals/${id}/${action}`, { method: "POST", headers });
+      const d = await r.json();
+      toast(d.message || d.detail || "Готово");
+      loadAdmin();
+      bootstrap();
+    }
+
+    bootstrap();
+  </script>
 </body>
 </html>
